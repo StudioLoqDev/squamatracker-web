@@ -56,7 +56,7 @@
     hudT += dt;
     if (hudT > 0.25) { hudT = 0; U.refreshHud(ticks > 0); }
     saveT += dt;
-    if (saveT > 15) { saveT = 0; CV.save(S); }
+    if (saveT > 15) { saveT = 0; if (!U._wiped) CV.save(S); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -83,6 +83,6 @@
   }
 
   // Sauvegarde quand l'app passe en arrière-plan
-  document.addEventListener('visibilitychange', () => { if (document.hidden) CV.save(S); });
-  window.addEventListener('pagehide', () => CV.save(S));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !U._wiped) CV.save(S); });
+  window.addEventListener('pagehide', () => { if (!U._wiped) CV.save(S); });
 })();

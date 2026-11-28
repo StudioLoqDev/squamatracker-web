@@ -245,3 +245,9 @@ input.txt { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px so
   #hint { bottom: calc(176px + var(--sab)); }
   .card .cs { display: none; }
 }
+
+/* confirmation intégrée */
+#ask { position: fixed; inset: 0; z-index: 40; background: rgba(5,10,25,0.55); display: grid; place-items: center; padding: 16px; animation: fade .15s; }
+.ask-box { width: min(360px, 100%); background: linear-gradient(180deg, #2c4274, #1d2c50); border-radius: 20px; padding: 18px; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,0.5); animation: pop .2s cubic-bezier(.2,1.4,.5,1); }
+.ask-box h3 { margin: 0 0 8px; font-size: 18px; }
+.ask-box p { margin: 0; font-size: 14px; line-height: 1.45; color: #dfe6ff; }

@@ -46,6 +46,18 @@
   U.sfx = sfx;
   function buzz(ms) { if (S && S.settings.haptics && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* */ } }
 
+  // ---------- boîte de confirmation intégrée (remplace window.confirm) ----------
+  U.ask = function (title, text, okLabel, onOk, danger) {
+    let el = $('ask');
+    if (!el) { el = document.createElement('div'); el.id = 'ask'; document.body.appendChild(el); }
+    el.innerHTML = '<div class="ask-box"><h3>' + title + '</h3><p>' + text + '</p><div class="btns"><button class="btn" id="askNo">Annuler</button><button class="btn ' + (danger ? 'danger' : 'pri') + '" id="askOk">' + okLabel + '</button></div></div>';
+    el.classList.remove('hidden');
+    const close = () => el.classList.add('hidden');
+    $('askNo').onclick = close;
+    $('askOk').onclick = () => { close(); onOk(); };
+    el.onpointerdown = e => { if (e.target === el) close(); };
+  };
+
   // ---------- toasts ----------
   U.toast = function (text, cls) {
     const t = document.createElement('div');
@@ -400,9 +412,12 @@
   function applyPaint(a, b) {
     const tiles = paintTiles(a, b);
     let done = 0, err = null, spent = S.money;
-    if (U.tool === 'bulldoze' && tiles.length > 1) {
+    if (U.tool === 'bulldoze' && tiles.length > 1 && !U._askedBulldoze) {
       const nb = new Set(tiles.map(([x, y]) => S.bmap[y * N + x]).filter(Boolean));
-      if (nb.size > 0 && !confirmBulldoze(nb.size)) return;
+      if (nb.size >= 3) {
+        U.ask('🚜 Démolir ?', 'Cette zone contient ' + nb.size + ' bâtiments.', 'Démolir', () => { U._askedBulldoze = true; const t = U.tool; U.tool = 'bulldoze'; applyPaint(a, b); U.tool = t; U._askedBulldoze = false; }, true);
+        return;
+      }
     }
     for (const [x, y] of tiles) {
       let r;
@@ -425,7 +440,6 @@
     else if (err) U.toast('⚠️ ' + err, 'bad');
     updateHint();
   }
-  function confirmBulldoze(n) { return n < 3 || window.confirm('Démolir ' + n + ' bâtiments ?'); }
 
   function tap(sx, sy) {
     const R = CV.R;
@@ -551,12 +565,15 @@
     }
     showInfo(h);
     const demo = $('ibDemo');
-    if (demo) demo.onclick = () => {
-      if (b.t !== 'Z' && !window.confirm('Démolir ' + (CV.BUILDINGS[b.t].name) + ' ?')) return;
+    const doDemo = () => {
       const d = CV.BUILDINGS[b.t];
       if (d && d.cost) S.money += Math.round(d.cost * 0.25);
       CV.R.burst(b.x + b.w / 2, b.y + b.h / 2, 0, 20); sfx('boom'); buzz(40);
       CV.removeBuilding(S, b); CV.recompute(S); closeInfo(); U.refreshHud(true);
+    };
+    if (demo) demo.onclick = () => {
+      if (b.t === 'Z') doDemo();
+      else U.ask('🚜 Démolir ?', esc(CV.BUILDINGS[b.t].name) + ' sera détruit(e).', 'Démolir', doDemo, true);
     };
     const fin = $('ibFinish');
     if (fin) fin.onclick = () => {
@@ -625,8 +642,9 @@
   function buy(it, tab) {
     // Point d'intégration futur : remplacer par l'appel StoreKit / Google Play Billing
     // (ex. RevenueCat ou cordova-plugin-purchase) avec it.id comme identifiant produit.
-    const ok = window.confirm('🧪 MODE DÉMO\n\n« ' + it.name + ' » — ' + euro(it.price) + (it.period || '') + '\n\nAucun paiement réel ne sera effectué.\nSimuler l\'achat ?');
-    if (!ok) return;
+    U.ask(it.icon + ' ' + esc(it.name), '<b>' + euro(it.price) + (it.period ? ' ' + it.period : '') + '</b><br>' + esc(it.desc) + '<br><br>🧪 <i>Mode démo : aucun paiement réel ne sera effectué.</i>', 'Simuler l\'achat', () => completeBuy(it, tab));
+  }
+  function completeBuy(it, tab) {
     const r = CV.grantPurchase(S, it);
     if (r) { U.toast(r, 'bad'); return; }
     sfx('win'); buzz([30, 40, 30]);
@@ -808,7 +826,7 @@
     $('modal').querySelectorAll('[data-set]').forEach(b => b.onclick = () => { S.settings[b.dataset.set] = !S.settings[b.dataset.set]; b.classList.toggle('on'); sfx('click'); });
     $('setSave').onclick = () => { CV.save(S); U.toast('💾 Partie sauvegardée', 'good'); };
     $('setHelp').onclick = () => U.openTutorial(0);
-    $('setNew').onclick = () => { if (window.confirm('Effacer votre ville et recommencer ?')) { CV.wipeSave(); location.reload(); } };
+    $('setNew').onclick = () => U.ask('🗑️ Nouvelle partie', 'Votre ville actuelle sera définitivement effacée.', 'Effacer', () => { CV.wipeSave(); U._wiped = true; location.reload(); }, true);
   }
 
   // Achat de terrain
