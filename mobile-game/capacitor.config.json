@@ -1,0 +1,8 @@
+{
+  "appId": "com.studioloq.citevivante",
+  "appName": "Cité Vivante",
+  "webDir": "www",
+  "backgroundColor": "#1d2b4a",
+  "ios": { "contentInset": "never", "backgroundColor": "#1d2b4a" },
+  "android": { "backgroundColor": "#1d2b4a" }
+}

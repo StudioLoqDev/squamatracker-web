@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d2b4a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cité Vivante</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Barre du haut -->
+  <div id="hud">
+    <div class="hud-left">
+      <div class="city-badge" id="cityBadge">
+        <div class="city-name" id="cityName">Cité Vivante</div>
+        <div class="city-rank"><span id="cityRank">Hameau</span> <div class="rank-bar"><i id="rankBar"></i></div></div>
+      </div>
+    </div>
+    <div class="hud-res">
+      <div class="res money" id="resMoney" title="Argent"><span class="ico">💰</span><b id="money">0</b><small id="moneyDelta"></small></div>
+      <div class="res gems" id="resGems" title="Diamants"><span class="ico">💎</span><b id="gems">0</b><span class="plus">+</span></div>
+      <div class="res pop" title="Population"><span class="ico">👥</span><b id="pop">0</b></div>
+      <div class="res hap" title="Bonheur"><span class="ico" id="hapIco">😊</span><b id="hap">50%</b></div>
+    </div>
+    <div class="hud-right">
+      <div class="date"><span id="date">1 Janv. an 1</span><span id="clock">08:00</span></div>
+      <div class="speed" id="speed">
+        <button data-s="0" title="Pause">⏸</button>
+        <button data-s="1" class="on" title="Vitesse 1">▶</button>
+        <button data-s="2" title="Vitesse 2">⏩</button>
+        <button data-s="3" title="Vitesse 3">⏭</button>
+        <button data-s="5" title="Vitesse 5" class="lock">x5</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Demande RCI + alertes -->
+  <div id="rci" title="Demande : Résidentiel / Commercial / Industriel">
+    <div class="rci-col"><div class="rci-bar"><i id="rciR"></i></div><span style="color:#5cc85c">R</span></div>
+    <div class="rci-col"><div class="rci-bar"><i id="rciC"></i></div><span style="color:#4aa3ff">C</span></div>
+    <div class="rci-col"><div class="rci-bar"><i id="rciI"></i></div><span style="color:#f2b233">I</span></div>
+  </div>
+  <div id="alerts"></div>
+
+  <!-- Boutons latéraux -->
+  <div id="side">
+    <button id="btnMissions" title="Missions">🎯<i class="dot" id="missionDot"></i></button>
+    <button id="btnShop" class="shop" title="Boutique">🛒</button>
+    <button id="btnCity" title="Budget & statistiques">📊</button>
+    <button id="btnViews" title="Vues">👁️</button>
+    <button id="btnFeed" title="Le Fil des habitants">💬<i class="dot" id="feedDot"></i></button>
+    <button id="btnSettings" title="Paramètres">⚙️</button>
+  </div>
+
+  <!-- Indication d'outil -->
+  <div id="hint" class="hidden"><span id="hintText"></span><button id="hintCancel">✕</button></div>
+
+  <!-- Bandeau des bâtiments -->
+  <div id="tray" class="hidden"><div id="trayInner"></div></div>
+
+  <!-- Barre d'outils -->
+  <div id="toolbar">
+    <button class="tool on" data-tool="inspect" title="Inspecter / déplacer"><span>✋</span><small>Main</small></button>
+    <button class="tool" data-tool="bulldoze" title="Bulldozer"><span>🚜</span><small>Démolir</small></button>
+    <div class="sep"></div>
+    <div id="cats"></div>
+  </div>
+
+  <!-- Panneau d'info -->
+  <div id="info" class="hidden"></div>
+
+  <!-- Fenêtres -->
+  <div id="modalWrap" class="hidden"><div id="modal"></div></div>
+  <div id="toasts"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

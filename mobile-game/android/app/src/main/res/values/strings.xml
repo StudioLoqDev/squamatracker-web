@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cité Vivante</string>
+    <string name="title_activity_main">Cité Vivante</string>
+    <string name="package_name">com.studioloq.citevivante</string>
+    <string name="custom_url_scheme">com.studioloq.citevivante</string>
+</resources>
