@@ -1,0 +1,8 @@
+{
+  "appId": "com.studioloq.poussieredelune",
+  "appName": "Poussière de Lune",
+  "webDir": "www",
+  "backgroundColor": "#05070d",
+  "ios": { "contentInset": "never", "backgroundColor": "#05070d" },
+  "android": { "backgroundColor": "#05070d" }
+}

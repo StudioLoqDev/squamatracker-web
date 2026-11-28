@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Poussière de Lune</string>
+    <string name="title_activity_main">Poussière de Lune</string>
+    <string name="package_name">com.studioloq.poussieredelune</string>
+    <string name="custom_url_scheme">com.studioloq.poussieredelune</string>
+</resources>
