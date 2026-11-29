@@ -206,7 +206,7 @@
     save();
   }
 
-  function mascot(w) { return '<img src="../assets/mascotte.svg" alt="" width="' + w + '">'; }
+  function mascot(w) { return '<img src="../assets/blocky/content.webp" alt="" width="' + w + '" height="' + w + '">'; }
   function bar(p, cls) { var c = p > 1 ? 'over' : p > 0.9 ? 'warn' : ''; return '<div class="bar ' + (cls || '') + '"><i class="' + c + '" style="width:' + Math.min(100, Math.max(0, p * 100)).toFixed(0) + '%"></i></div>'; }
 
   function vDash() {
@@ -224,7 +224,7 @@
     h += '<div class="card hero"><div><div class="lab">Disponible jusqu\'à votre prochaine rentrée d\'argent <small title="Revenus du mois − dépenses faites − factures à venir avant la prochaine paie' + (S.current === 'pro' ? ' − cotisations URSSAF' : '') + '">ⓘ</small></div>' +
       '<div class="big num' + (st.dispo < 0 ? ' neg' : '') + '">' + eur(st.dispo) + '</div>' + bar(ratio) +
       '<div class="sub">' + eur(st.inc) + ' de revenus − ' + eur(st.out + st.upcoming) + ' de dépenses' + (st.provision ? ' − ' + eur(st.provision) + ' d\'URSSAF' : '') + ' · ' + until + '</div></div>' +
-      '<img src="../assets/blocs.svg" alt="" width="170" height="170"></div>';
+      '<img src="../assets/blocky/scene.webp" alt="" width="190" height="190"></div>';
     // ce mois-ci
     h += '<div class="card month"><div class="head"><h2>📅 Ce mois-ci</h2></div>' +
       '<div class="mrow">🟢 Revenus<span class="v pos num">' + eur(st.inc, true) + '</span></div>' +

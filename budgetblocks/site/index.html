@@ -17,6 +17,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800;900&display=swap">
 <link rel="stylesheet" href="assets/site.css">
+<script type="importmap">
+{ "imports": { "three": "./assets/vendor/three.module.js", "three/addons/": "./assets/vendor/addons/" } }
+</script>
+<link rel="preload" as="image" href="assets/blocky/scene-hero.webp">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -64,7 +68,11 @@
       <div class="reassure"><span>✅ Gratuit pour commencer</span><span>📱 Téléphone et ordinateur</span><span>🇫🇷 Pensé pour la France</span></div>
     </div>
     <div class="hero-art">
-      <img class="hero-stack float" src="assets/blocs.svg" alt="" width="210" height="210">
+      <div class="stage" id="stage">
+        <img class="fallback" src="assets/blocky/scene-hero.webp" alt="Blocky, la mascotte de BudgetBlocks, sur une pile de blocs colorés" width="900" height="900">
+        <canvas aria-label="Blocky en 3D : touchez-le pour le faire sauter"></canvas>
+        <span class="touch-hint">👆 Touchez Blocky</span>
+      </div>
       <div class="hero-card">
         <div class="lab">Disponible jusqu'à votre prochaine rentrée d'argent</div>
         <div class="big">620 €</div>
@@ -80,9 +88,9 @@
     <h2 class="sec-title">Comment ça marche</h2>
     <p class="sec-lead">Trois étapes. La première ne se fait qu'une fois.</p>
     <div class="grid3">
-      <div class="feat"><div class="ic tint-v">1️⃣</div><h3>Ajoutez vos revenus et charges fixes</h3><p>Salaire, loyer, assurance, abonnements : saisis une seule fois, ils reviennent tout seuls chaque mois.</p></div>
-      <div class="feat"><div class="ic tint-y">2️⃣</div><h3>Notez une dépense en 2 secondes</h3><p>Un montant, un bloc (Courses, Loisirs…), c'est tout. Les dépenses fréquentes sont à un seul tap.</p></div>
-      <div class="feat"><div class="ic tint-g">3️⃣</div><h3>Regardez votre « disponible »</h3><p>Le grand chiffre vert vous dit ce qui reste vraiment, factures à venir déjà déduites.</p></div>
+      <div class="feat step"><img src="assets/blocky/montre.webp" alt="" width="110" height="110"><span class="stepn">1</span><h3>Ajoutez vos revenus et charges fixes</h3><p>Salaire, loyer, assurance, abonnements : saisis une seule fois, ils reviennent tout seuls chaque mois.</p></div>
+      <div class="feat step"><img src="assets/blocky/clin.webp" alt="" width="110" height="110"><span class="stepn">2</span><h3>Notez une dépense en 2 secondes</h3><p>Un montant, un bloc (Courses, Loisirs…), c'est tout. Les dépenses fréquentes sont à un seul tap.</p></div>
+      <div class="feat step"><img src="assets/blocky/celebre.webp" alt="" width="110" height="110"><span class="stepn">3</span><h3>Regardez votre « disponible »</h3><p>Le grand chiffre vert vous dit ce qui reste vraiment, factures à venir déjà déduites.</p></div>
     </div>
   </div>
 </section>
@@ -139,7 +147,7 @@
       <p class="sec-lead">BudgetBlocks ne vous demande jamais vos identifiants bancaires et ne lit jamais vos comptes. Vos données restent enregistrées sur votre appareil. Pas de synchronisation fragile, pas de fuite possible de vos accès bancaires.</p>
       <a class="btn pri" href="app/">Commencer maintenant</a>
     </div>
-    <div class="feat" style="text-align:center"><img src="assets/mascotte.svg" alt="Blocky, la mascotte de BudgetBlocks" width="200" height="176"><p style="margin-top:8px"><b>Blocky</b> vous rappelle le soir de noter vos dépenses. C'est tout ce qu'il vous demande.</p></div>
+    <div class="feat meet"><div class="poses"><img src="assets/blocky/salut.webp" alt="Blocky salue" width="150" height="150"><img src="assets/blocky/content.webp" alt="Blocky est content" width="150" height="150"><img src="assets/blocky/surpris.webp" alt="Blocky est surpris" width="150" height="150"></div><p><b>Blocky</b> vous rappelle le soir de noter vos dépenses. C'est tout ce qu'il vous demande.</p></div>
   </div>
 </section>
 
@@ -206,6 +214,7 @@
     <div><a href="guides/">Guides</a><a href="confidentialite.html">Confidentialité</a><a href="mentions-legales.html">Mentions légales</a></div>
   </div>
 </footer>
+<script type="module" src="assets/hero3d.js"></script>
 <script>
   (function () {
     var ca = document.getElementById('ca'), act = document.getElementById('act'), res = document.getElementById('res');

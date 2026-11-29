@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Studio Blocky — rendus et export 3D</title>
+<style>
+  body { margin: 0; background: #f4f1ff; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #ui { position: fixed; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #ui button { padding: 8px 12px; border-radius: 10px; border: 0; background: #7c5cff; color: #fff; font-weight: 700; cursor: pointer; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../site/assets/vendor/three.module.js", "three/addons/": "../site/assets/vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<script type="module">
+  // Studio : sert à produire les rendus PNG transparents et le modèle .glb du kit motion design.
+  import * as THREE from 'three';
+  import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+  import { createScene, createBlocky } from '../site/assets/blocky3d.js';
+
+  const params = new URLSearchParams(location.search);
+  const size = +(params.get('size') || 1024);
+  const mode = params.get('mode') || 'solo';
+  const canvas = document.getElementById('c');
+  canvas.style.width = Math.min(size, innerWidth) + 'px'; canvas.style.height = Math.min(size, innerWidth) + 'px';
+  const S = createScene(canvas, { mode, capture: true, pixelRatio: 1, zoom: +(params.get('zoom') || 1), camDir: params.get('cam') ? params.get('cam').split(',').map(Number) : null });
+  S.resize(size, size);
+  let pose = params.get('pose') || 'neutre';
+  S.blocky.setPose(pose);
+  S.frame(0, 0, false);
+
+  // API pour l'automatisation
+  window.studio = {
+    render(p, t = 0, motion = false) { if (p) { pose = p; S.blocky.setPose(p); } S.frame(t, motion ? 1 / 30 : 0, motion); return canvas.toDataURL('image/png'); },
+    renderWebp(p, w) {
+      S.blocky.setPose(p || pose); S.resize(w, w); S.frame(0, 0, false);
+      const url = canvas.toDataURL('image/webp', 0.92); S.resize(size, size); return url;
+    },
+    look(x, y) { S.blocky.state.look.set(x, y); S.blocky.state.lookNow.set(x, y); },
+    async glb() {
+      const b = createBlocky(); b.setPose('neutre'); b.update(0, 0, false);
+      const g = new THREE.Group(); g.add(b.root);
+      // on montre toutes les expressions : l'animateur choisit lesquelles afficher
+      const ex = new GLTFExporter();
+      const buf = await ex.parseAsync(g, { binary: true, onlyVisible: false });
+      let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+  };
+  // boutons pour un usage manuel
+  for (const p of ['neutre', 'salut', 'content', 'clin', 'surpris', 'celebre', 'montre']) {
+    const b = document.createElement('button'); b.textContent = p; b.onclick = () => window.studio.render(p); document.getElementById('ui').appendChild(b);
+  }
+  window.studioReady = true;
+</script>
+</body>
+</html>

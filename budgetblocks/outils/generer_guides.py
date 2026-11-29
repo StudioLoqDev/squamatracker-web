@@ -344,7 +344,7 @@ FOOT = """<footer><div class="wrap">
 </body>
 </html>
 """
-CTA = """<div class="app-cta"><img src="../assets/mascotte.svg" alt="" width="80" height="70"><div><p>Combien pouvez-vous encore dépenser jusqu'à votre prochaine paie ? BudgetBlocks vous le dit, sans jamais accéder à votre banque.</p><a class="btn pri" href="../app/">Essayer gratuitement</a></div></div>"""
+CTA = """<div class="app-cta"><img src="../assets/blocky/salut.webp" alt="" width="96" height="96"><div><p>Combien pouvez-vous encore dépenser jusqu'à votre prochaine paie ? BudgetBlocks vous le dit, sans jamais accéder à votre banque.</p><a class="btn pri" href="../app/">Essayer gratuitement</a></div></div>"""
 
 def ld_for(g, url):
     return json.dumps({"@context": "https://schema.org", "@graph": [
