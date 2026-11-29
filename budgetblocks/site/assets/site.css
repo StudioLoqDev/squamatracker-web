@@ -209,3 +209,16 @@ footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; ga
 footer a { color: #cfc6f5; text-decoration: none; margin-right: 18px; font-weight: 600; }
 footer a:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } .touch-hint { display: none; } }
+
+/* accessibilité et pages annexes */
+.skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--yellow); color: var(--ink); font-weight: 800; padding: 10px 16px; border-radius: 12px; text-decoration: none; }
+.skip:focus { top: 12px; }
+a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+.guides-title { font-size: clamp(32px, 4.4vw, 46px); margin-top: 12px; }
+.todo { background: #ffe1ea; color: #a0124a; border-radius: 6px; padding: 0 6px; font-weight: 800; }
+.notfound { text-align: center; padding-block: 56px 80px; display: grid; justify-items: center; gap: 6px; }
+.notfound img { width: 200px; height: 200px; }
+.notfound h1 { font-size: clamp(36px, 6vw, 60px); }
+.notfound p { max-width: 520px; color: var(--ink2); font-size: 18px; }
+.notfound .cta-row { justify-content: center; }
+.price .price-note { font-size: 14px; font-weight: 600; color: var(--ink2); margin: 0 0 16px; }

@@ -7,41 +7,49 @@
 <meta name="description" content="BudgetBlocks vous dit combien vous pouvez encore dépenser jusqu'à votre prochaine paie. Budgets, projets d'épargne, échéances et URSSAF pour les micro-entrepreneurs. Sans accès à votre banque.">
 <link rel="canonical" href="https://www.budgetblocks.fr/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="BudgetBlocks">
 <meta property="og:title" content="BudgetBlocks — gérer son argent facilement">
 <meta property="og:description" content="Combien puis-je encore dépenser jusqu'à ma prochaine paie ? BudgetBlocks vous répond, sans jamais accéder à votre banque.">
 <meta property="og:url" content="https://www.budgetblocks.fr/">
+<meta property="og:image" content="https://www.budgetblocks.fr/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Blocky, la mascotte violette de BudgetBlocks, sur une pile de blocs, et la question : il vous reste combien jusqu'à la paie ?">
 <meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#24176a">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="preload" href="assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/blocky/scene-hero.webp" fetchpriority="high">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/site.css">
-<script type="importmap">
-{ "imports": { "three": "./assets/vendor/three.module.js", "three/addons/": "./assets/vendor/addons/" } }
-</script>
-<link rel="preload" as="image" href="assets/blocky/scene-hero.webp">
+<script src="assets/home.js" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "name": "BudgetBlocks", "url": "https://www.budgetblocks.fr/", "logo": "https://www.budgetblocks.fr/assets/apple-touch-icon.png" },
+    { "@type": "Organization", "name": "BudgetBlocks", "url": "https://www.budgetblocks.fr/", "logo": "https://www.budgetblocks.fr/assets/icons/icon-512.png" },
     { "@type": "WebSite", "name": "BudgetBlocks", "url": "https://www.budgetblocks.fr/", "inLanguage": "fr-FR" },
     { "@type": "SoftwareApplication", "name": "BudgetBlocks", "applicationCategory": "FinanceApplication", "operatingSystem": "Web",
       "description": "Application web de budget personnel : disponible jusqu'à la prochaine paie, budgets, projets d'épargne, échéances et provision URSSAF pour micro-entrepreneurs. Aucune connexion bancaire.",
-      "offers": [ { "@type": "Offer", "name": "Gratuit", "price": "0", "priceCurrency": "EUR" }, { "@type": "Offer", "name": "Premium", "price": "3.99", "priceCurrency": "EUR" } ] },
+      "image": "https://www.budgetblocks.fr/assets/og.jpg", "inLanguage": "fr-FR", "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "name": "Gratuit", "price": "0", "priceCurrency": "EUR" } },
     { "@type": "FAQPage", "mainEntity": [
       { "@type": "Question", "name": "BudgetBlocks a-t-il accès à mon compte bancaire ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. BudgetBlocks ne se connecte jamais à votre banque. Vous saisissez vos revenus et dépenses vous-même, en quelques secondes, et les opérations récurrentes (salaire, loyer, abonnements) s'ajoutent automatiquement chaque mois." } },
       { "@type": "Question", "name": "Que veut dire « disponible jusqu'à la prochaine rentrée d'argent » ?", "acceptedAnswer": { "@type": "Answer", "text": "C'est l'argent que vous pouvez encore dépenser sans risque : vos revenus du mois, moins ce que vous avez déjà dépensé, moins les factures qui restent à payer avant votre prochaine paie." } },
       { "@type": "Question", "name": "BudgetBlocks convient-il aux micro-entrepreneurs ?", "acceptedAnswer": { "@type": "Answer", "text": "Oui. L'espace Entreprise calcule automatiquement la part de chaque encaissement à mettre de côté pour les cotisations URSSAF, rappelle les dates de déclaration et prévient quand vous approchez du plafond de chiffre d'affaires." } },
-      { "@type": "Question", "name": "Combien coûte BudgetBlocks ?", "acceptedAnswer": { "@type": "Answer", "text": "La version gratuite couvre un budget personnel complet. La version Premium (3,99 € par mois ou 34,99 € par an) ajoute les espaces Foyer et Entreprise, les projets illimités, les analyses et les exports." } }
+      { "@type": "Question", "name": "Combien coûte BudgetBlocks ?", "acceptedAnswer": { "@type": "Answer", "text": "La version gratuite couvre un budget personnel complet, sans limite de durée. Pendant le lancement, les fonctions Premium (espaces Foyer et Entreprise, budgets et projets illimités) sont offertes. Aucune carte bancaire n'est demandée." } },
+      { "@type": "Question", "name": "Faut-il installer une application ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. BudgetBlocks s'ouvre dans le navigateur, sur téléphone comme sur ordinateur, sans créer de compte. Vous pouvez l'ajouter à l'écran d'accueil pour l'ouvrir comme une application, même sans connexion internet." } },
+      { "@type": "Question", "name": "Que se passe-t-il si je change de téléphone ?", "acceptedAnswer": { "@type": "Answer", "text": "Vos données sont enregistrées sur votre appareil, pas sur un serveur. Avant de changer de téléphone, exportez-les depuis les paramètres de l'application, puis importez le fichier sur le nouvel appareil." } }
     ] }
   ]
 }
 </script>
 </head>
 <body>
+<a class="skip" href="#contenu">Aller au contenu</a>
 <header class="nav">
   <div class="wrap">
     <a class="logo" href="./"><img src="assets/logo-3d.webp" alt="" width="42" height="42">BudgetBlocks</a>
@@ -55,7 +63,7 @@
   </div>
 </header>
 
-<main>
+<main id="contenu">
 <div class="slab night hero">
   <div class="wrap">
     <div>
@@ -66,16 +74,16 @@
         <a class="btn pri" href="app/">Essayer gratuitement</a>
         <a class="btn line" href="#comment">Comment ça marche</a>
       </div>
-      <p class="fineprint">Gratuit · sans carte bancaire · vos données restent sur votre téléphone</p>
+      <p class="fineprint">Gratuit · sans compte ni carte bancaire · vos données restent sur votre appareil</p>
     </div>
     <div class="hero-art">
       <div class="stage" id="stage">
-        <img class="fallback" src="assets/blocky/scene-hero.webp" alt="Blocky, la mascotte de BudgetBlocks, sur une pile de blocs colorés" width="900" height="900">
-        <canvas aria-label="Blocky en 3D : touchez-le pour le faire sauter"></canvas>
+        <img class="fallback" fetchpriority="high" src="assets/blocky/scene-hero.webp" alt="Blocky, la mascotte de BudgetBlocks, sur une pile de blocs colorés" width="900" height="900">
+        <canvas role="img" aria-label="Blocky en 3D : touchez-le pour le faire sauter"></canvas>
         <span class="touch-hint">Touchez Blocky</span>
       </div>
       <div class="money-card">
-        <div class="lab">Disponible jusqu'au 1<sup>er</sup> décembre</div>
+        <div class="lab">Disponible jusqu'au <span data-next-pay>1<sup>er</sup> décembre</span></div>
         <div class="amt">620 €</div>
         <div class="bar"><i style="width:66%"></i></div>
         <div class="sub">2 400 € de revenus − 1 780 € de dépenses, dont 250 € encore à payer</div>
@@ -141,17 +149,18 @@
     <div>
       <span class="kicker">Confidentialité</span>
       <h2 class="sec-title">Votre banque reste chez vous.</h2>
-      <p class="sec-lead">BudgetBlocks ne vous demande jamais vos identifiants bancaires et ne lit jamais vos comptes. Vos chiffres restent enregistrés sur votre appareil. Le seul qui vous relance, c'est Blocky, le soir, pour noter vos dépenses.</p>
+      <p class="sec-lead">BudgetBlocks ne vous demande jamais vos identifiants bancaires et ne lit jamais vos comptes. Vos chiffres restent enregistrés sur votre appareil. Pas de compte, pas de cookie, pas de publicité : il n'y a rien à revendre, puisque nous ne recevons jamais vos chiffres.</p>
       <a class="btn ghost" href="confidentialite.html">Lire la politique de confidentialité</a>
     </div>
   </div>
 </div>
 
 <section id="tarifs">
+  <!-- LANCEMENT : à mettre à jour quand Premium devient payant (voir README) -->
   <div class="wrap">
     <span class="kicker" style="color:var(--violet-d);opacity:1">Tarifs</span>
-    <h2 class="sec-title">Gratuit pour commencer.</h2>
-    <p class="sec-lead">Passez en Premium seulement si vous en avez besoin. Sans engagement.</p>
+    <h2 class="sec-title">Tout est offert pendant le lancement.</h2>
+    <p class="sec-lead">Les fonctions Premium sont gratuites pour les premiers utilisateurs. Aucune carte bancaire, aucun compte à créer.</p>
     <div class="prices">
       <div class="price">
         <h3>Gratuit</h3>
@@ -160,21 +169,22 @@
           <li>Espace Personnel complet</li>
           <li>Disponible jusqu'à la prochaine paie</li>
           <li>5 budgets et 2 projets d'épargne</li>
-          <li>Opérations récurrentes et échéances</li>
+          <li>Récurrentes, échéances et analyses</li>
+          <li>Sauvegarde et export de vos données</li>
         </ul>
         <a class="btn ghost" href="app/">Commencer</a>
       </div>
       <div class="price hot">
-        <span class="tag">Le plus complet</span>
+        <span class="tag">Offert au lancement</span>
         <h3>Premium</h3>
-        <div class="amount">3,99 € <small>/ mois, ou 34,99 € / an</small></div>
+        <div class="amount">0 € <small>pendant le lancement</small></div>
         <ul>
           <li>Budgets et projets illimités</li>
           <li>Espace Entreprise : URSSAF, déclarations, plafond</li>
           <li>Espace Foyer pour le budget commun</li>
-          <li>Analyses détaillées, objectif du mois, export</li>
         </ul>
-        <a class="btn ghost" href="app/#premium">Découvrir Premium</a>
+        <p class="price-note">Ensuite 3,99 € par mois ou 34,99 € par an, sans engagement. Vous serez prévenu à l'avance dans l'app : rien n'est prélevé automatiquement, vos données ne sont jamais bloquées.</p>
+        <a class="btn ghost" href="app/#premium">En profiter</a>
       </div>
     </div>
   </div>
@@ -201,7 +211,9 @@
     <details><summary>BudgetBlocks a-t-il accès à mon compte bancaire ?</summary><p>Non. BudgetBlocks ne se connecte jamais à votre banque. Vous saisissez vos revenus et dépenses vous-même, en quelques secondes, et les opérations récurrentes (salaire, loyer, abonnements) s'ajoutent automatiquement chaque mois.</p></details>
     <details><summary>Que veut dire « disponible jusqu'à la prochaine rentrée d'argent » ?</summary><p>C'est l'argent que vous pouvez encore dépenser sans risque : vos revenus du mois, moins ce que vous avez déjà dépensé, moins les factures qui restent à payer avant votre prochaine paie.</p></details>
     <details><summary>BudgetBlocks convient-il aux micro-entrepreneurs ?</summary><p>Oui. L'espace Entreprise calcule automatiquement la part de chaque encaissement à mettre de côté pour les cotisations URSSAF, rappelle les dates de déclaration et prévient quand vous approchez du plafond de chiffre d'affaires.</p></details>
-    <details><summary>Combien coûte BudgetBlocks ?</summary><p>La version gratuite couvre un budget personnel complet. La version Premium (3,99 € par mois ou 34,99 € par an) ajoute les espaces Foyer et Entreprise, les projets illimités, les analyses et les exports.</p></details>
+    <details><summary>Combien coûte BudgetBlocks ?</summary><p>La version gratuite couvre un budget personnel complet, sans limite de durée. Pendant le lancement, les fonctions Premium (espaces Foyer et Entreprise, budgets et projets illimités) sont offertes. Aucune carte bancaire n'est demandée.</p></details>
+    <details><summary>Faut-il installer une application ?</summary><p>Non. BudgetBlocks s'ouvre dans le navigateur, sur téléphone comme sur ordinateur, sans créer de compte. Vous pouvez l'ajouter à l'écran d'accueil pour l'ouvrir comme une application, même sans connexion internet.</p></details>
+    <details><summary>Que se passe-t-il si je change de téléphone ?</summary><p>Vos données sont enregistrées sur votre appareil, pas sur un serveur. Avant de changer de téléphone, exportez-les depuis les paramètres de l'application, puis importez le fichier sur le nouvel appareil.</p></details>
   </div>
 </section>
 </main>
@@ -211,20 +223,9 @@
     <div class="wordmark">BudgetBlocks</div>
     <div class="row">
       <span>Gérez, prévoyez, respirez.</span>
-      <span><a href="app/">L'app</a><a href="guides/">Guides</a><a href="confidentialite.html">Confidentialité</a><a href="mentions-legales.html">Mentions légales</a></span>
+      <span><a href="app/">L'app</a><a href="guides/">Guides</a><a href="confidentialite.html">Confidentialité</a><a href="cgu.html">Conditions d'utilisation</a><a href="mentions-legales.html">Mentions légales</a></span>
     </div>
   </div>
 </footer>
-<script type="module" src="assets/hero3d.js"></script>
-<script>
-  (function () {
-    var ca = document.getElementById('ca'), act = document.getElementById('act'), res = document.getElementById('res');
-    function upd() {
-      var v = parseFloat(String(ca.value).replace(',', '.')) || 0;
-      res.textContent = (v * parseFloat(act.value) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' €';
-    }
-    ca.addEventListener('input', upd); act.addEventListener('change', upd); upd();
-  })();
-</script>
 </body>
 </html>

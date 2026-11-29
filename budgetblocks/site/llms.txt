@@ -1,11 +1,12 @@
 # BudgetBlocks
 
-> Application web française de budget personnel, sans connexion bancaire. Elle indique combien on peut encore dépenser jusqu'à la prochaine paie, gère des budgets par catégorie, des projets d'épargne, les échéances, et calcule la part URSSAF à mettre de côté pour les micro-entrepreneurs.
+> Application web française de budget personnel, sans connexion bancaire et sans compte. Elle indique combien on peut encore dépenser jusqu'à la prochaine paie, gère des budgets par catégorie, des projets d'épargne, les échéances, et calcule la part URSSAF à mettre de côté pour les micro-entrepreneurs. Les données restent sur l'appareil de l'utilisateur.
 
 ## Produit
 
-- [Présentation et tarifs](https://www.budgetblocks.fr/): version gratuite et Premium à 3,99 € par mois ou 34,99 € par an
-- [Confidentialité](https://www.budgetblocks.fr/confidentialite.html): aucune connexion bancaire, données stockées sur l'appareil
+- [Présentation et tarifs](https://www.budgetblocks.fr/): gratuit ; pendant le lancement, toutes les fonctions Premium (espaces Foyer et Entreprise, budgets et projets illimités) sont offertes
+- [Application](https://www.budgetblocks.fr/app/): fonctionne dans le navigateur, installable sur l'écran d'accueil, utilisable hors connexion
+- [Confidentialité](https://www.budgetblocks.fr/confidentialite.html): aucune connexion bancaire, aucun cookie, aucun traceur, données stockées sur l'appareil
 
 ## Guides
 

@@ -9,17 +9,14 @@
   #ui { position: fixed; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
   #ui button { padding: 8px 12px; border-radius: 10px; border: 0; background: #7c5cff; color: #fff; font-weight: 700; cursor: pointer; }
 </style>
-<script type="importmap">
-{ "imports": { "three": "../site/assets/vendor/three.module.js", "three/addons/": "../site/assets/vendor/addons/" } }
-</script>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script type="module">
   // Studio : sert à produire les rendus PNG transparents et le modèle .glb du kit motion design.
-  import * as THREE from 'three';
-  import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+  import * as THREE from '../site/assets/vendor/three-r160/three.module.min.js';
+  import { GLTFExporter } from './vendor/GLTFExporter.js';
   import { createScene, createBlocky } from '../site/assets/blocky3d.js';
 
   const params = new URLSearchParams(location.search);

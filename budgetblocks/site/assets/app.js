@@ -3,9 +3,19 @@
   'use strict';
   var KEY = 'budgetblocks_v1';
   var FREE_BUDGETS = 5, FREE_PROJECTS = 2;
+  // Pendant le lancement, toutes les fonctions Premium sont offertes (aucun paiement n'est branché).
+  // Passer à false quand le paiement sera en place (voir README).
+  var LANCEMENT = true;
+  var MAX_IMPORT = 8e6; // 8 Mo
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var uid = function () { return Math.random().toString(36).slice(2, 9); };
+  var uid = function () {
+    var a = new Uint32Array(2);
+    try { crypto.getRandomValues(a); } catch (e) { a[0] = Math.random() * 4294967296; a[1] = Math.random() * 4294967296; }
+    return a[0].toString(36) + a[1].toString(36).slice(0, 3);
+  };
+  var isObj = function (o) { return !!o && typeof o === 'object' && !Array.isArray(o); };
+  var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var MSHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var SPACES = { perso: { name: 'Personnel', icon: '🧑' }, foyer: { name: 'Foyer', icon: '👨‍👩‍👧' }, pro: { name: 'Entreprise', icon: '💼' } };
@@ -17,6 +27,10 @@
     { v: 21.2, n: 'Prestations de services commerciales ou artisanales' },
     { v: 26.1, n: 'Profession libérale non réglementée' }
   ];
+  // plafonds de chiffre d'affaires 2026-2028 : 203 100 € (vente), 83 600 € (services et libéral)
+  var defCeil = function (rate) { return rate === 12.3 ? 203100 : 83600; };
+  var defPro = function () { return { rate: 21.2, freq: 'trimestrielle', ceiling: defCeil(21.2) }; };
+  var prem = function () { return LANCEMENT || S.premium === true; };
 
   // ---------- dates ----------
   var pad = function (n) { return String(n).padStart(2, '0'); };
@@ -41,18 +55,72 @@
   // ---------- état ----------
   var S;
   function blankSpace() { return { tx: [], rec: [], budgets: [], projects: [], goal: null }; }
-  function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); if (s && s.v === 1) return s; } } catch (e) { /* stockage indisponible */ }
-    return null;
+  // Toute donnée lue (stockage local ou fichier importé) est reconstruite champ par champ :
+  // types, longueurs et formats vérifiés, rien d'inattendu n'arrive jusqu'à l'affichage.
+  var ID_RE = /^[A-Za-z0-9_-]{1,40}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, YM_RE = /^\d{4}-\d{2}$/, COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+  var str = function (v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : ''; };
+  var money = function (v) { v = typeof v === 'number' ? v : parseFloat(v); return isFinite(v) ? Math.round(Math.max(-1e9, Math.min(1e9, v)) * 100) / 100 : 0; };
+  var icon = function (v, def) { return typeof v === 'string' && v.length > 0 && v.length <= 12 && !/[\u0000-\u007f]/.test(v) ? v : def; };
+  var isId = function (v) { return typeof v === 'string' && ID_RE.test(v); };
+  var list = function (v, max) { return Array.isArray(v) ? v.slice(0, max).filter(isObj) : []; };
+  function cleanSpace(X) {
+    X = isObj(X) ? X : {};
+    var out = blankSpace(), seen = {};
+    var sid = function (v) { var id = isId(v) && !seen[v] ? v : uid(); seen[id] = true; return id; };
+    out.budgets = list(X.budgets, 60).map(function (b, i) { return { id: sid(b.id), name: str(b.name, 40) || 'Budget', icon: icon(b.icon, '🧾'), color: COLOR_RE.test(b.color) ? b.color : COLORS[i % COLORS.length], limit: Math.max(0, money(b.limit)) }; });
+    out.projects = list(X.projects, 60).map(function (p) { return { id: sid(p.id), name: str(p.name, 60) || 'Projet', icon: icon(p.icon, '🎯'), target: Math.max(0, money(p.target)), saved: Math.max(0, money(p.saved)) }; });
+    out.rec = list(X.rec, 300).map(function (r) {
+      var o = { id: sid(r.id), label: str(r.label, 80) || 'Opération', amount: Math.abs(money(r.amount)), day: Math.min(31, Math.max(1, parseInt(r.day, 10) || 1)), cat: isId(r.cat) ? r.cat : 'autre', kind: r.kind === 'in' ? 'in' : 'out', start: YM_RE.test(r.start) ? r.start : ym(today()) };
+      if (r.paused === true) o.paused = true;
+      var sk = Array.isArray(r.skip) ? r.skip.filter(function (x) { return typeof x === 'string' && YM_RE.test(x); }).slice(-120) : [];
+      if (sk.length) o.skip = sk;
+      return o;
+    });
+    out.tx = list(X.tx, 50000).filter(function (x) { return typeof x.date === 'string' && DATE_RE.test(x.date) && isFinite(parse(x.date)); }).map(function (x) {
+      var o = { id: sid(x.id), date: x.date, amount: money(x.amount), label: str(x.label, 80), cat: isId(x.cat) ? x.cat : 'autre' };
+      if (isId(x.rec)) o.rec = x.rec;
+      return o;
+    });
+    if (isObj(X.goal) && isId(X.goal.budget)) out.goal = { budget: X.goal.budget, pct: [5, 10, 15, 20, 30].indexOf(+X.goal.pct) >= 0 ? +X.goal.pct : 10 };
+    return out;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* mode privé */ } }
+  function cleanState(s) {
+    if (!isObj(s) || s.v !== 1 || !isObj(s.spaces)) return null;
+    var out = { v: 1, name: str(s.name, 30), current: typeof s.current === 'string' && own(SPACES, s.current) ? s.current : 'perso', premium: s.premium === true, example: s.example === true, spaces: {} };
+    Object.keys(SPACES).forEach(function (k) { out.spaces[k] = cleanSpace(s.spaces[k]); });
+    var p = isObj(s.pro) ? s.pro : {}, rate = +p.rate;
+    if (!RATES.some(function (r) { return r.v === rate; })) rate = 21.2;
+    var ceil = money(p.ceiling);
+    if (!(ceil > 0) || ceil === 77700 || ceil === 188700) ceil = defCeil(rate); // anciens plafonds 2023-2025
+    out.pro = { rate: rate, freq: p.freq === 'mensuelle' ? 'mensuelle' : 'trimestrielle', ceiling: ceil };
+    ['created', 'lastExport', 'snoozeBackup'].forEach(function (k) { if (typeof s[k] === 'number' && isFinite(s[k])) out[k] = s[k]; });
+    out.dismissed = { install: isObj(s.dismissed) && s.dismissed.install === true };
+    return out;
+  }
+  var loadIssue = null, saveOk = true;
+  function load() {
+    var raw;
+    try { raw = localStorage.getItem(KEY); } catch (e) { saveOk = false; return null; }
+    if (!raw) return null;
+    var s = null;
+    try { s = cleanState(JSON.parse(raw)); } catch (e) { s = null; }
+    if (!s) {
+      // données illisibles : on en garde une copie intacte avant de repartir sur l'exemple
+      try { localStorage.setItem(KEY + '_illisible', raw); } catch (e) { /* stockage plein */ }
+      loadIssue = 'corrupt';
+    }
+    return s;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; }
+  }
   function sp() { return S.spaces[S.current]; }
 
   // ---------- données d'exemple ----------
   function seed() {
     var t = today(), Y = t.getFullYear(), M = t.getMonth(), D = t.getDate();
     var s = { v: 1, name: 'Alex', current: 'perso', premium: false, example: true, spaces: { perso: blankSpace(), foyer: blankSpace(), pro: blankSpace() },
-      pro: { rate: 21.2, freq: 'trimestrielle', ceiling: 77700 } };
+      pro: defPro(), dismissed: {} };
     var P = s.spaces.perso;
     P.budgets = [
       { id: 'logement', name: 'Logement', icon: '🏠', color: COLORS[0], limit: 900 },
@@ -114,6 +182,7 @@
           var o = occ(d.getFullYear(), d.getMonth(), r.day);
           if (o > t) continue;
           var tag = ym(o);
+          if (r.skip && r.skip.indexOf(tag) >= 0) continue;
           if (X.tx.some(function (x) { return x.rec === r.id && x.date.slice(0, 7) === tag; })) continue;
           X.tx.push({ id: uid(), date: ymd(o), amount: r.kind === 'in' ? r.amount : -r.amount, label: r.label, cat: r.cat, rec: r.id });
         }
@@ -138,7 +207,7 @@
       if (r.kind !== 'out' || r.paused) return;
       for (var i = 0; i < 3; i++) {
         var o = occ(from.getFullYear(), from.getMonth() + i, r.day);
-        if (o > from && o <= to) out.push({ date: o, label: r.label, amount: r.amount, cat: r.cat, rec: r.id });
+        if (o > from && o <= to && !(r.skip && r.skip.indexOf(ym(o)) >= 0)) out.push({ date: o, label: r.label, amount: r.amount, cat: r.cat, rec: r.id });
       }
     });
     return out.sort(function (a, b) { return a.date - b.date; });
@@ -184,26 +253,78 @@
   var route = 'tableau-de-bord';
   var ROUTES = { 'tableau-de-bord': vDash, operations: vOps, budgets: vBudgets, projets: vProjects, calendrier: vCal, analyses: vAnalyses, parametres: vSettings, premium: vPremium };
   var NAV = [['tableau-de-bord', '🏠', 'Tableau de bord'], ['operations', '💳', 'Mes finances'], ['budgets', '🧱', 'Budgets'], ['projets', '🎯', 'Projets'], ['calendrier', '📅', 'Calendrier'], ['analyses', '📊', 'Analyses']];
-  function render() {
+  function render(noSave) {
     materialize();
+    if (!noSave) save();
     var r = (location.hash || '').replace('#', '');
     route = ROUTES[r] ? r : 'tableau-de-bord';
     // navigation latérale
     $('#nav').innerHTML = NAV.map(function (n) { return '<a class="navlink' + (route === n[0] ? ' on' : '') + '" href="#' + n[0] + '"><span class="e">' + n[1] + '</span>' + n[2] + '</a>'; }).join('');
     $('#spaces').innerHTML = Object.keys(SPACES).map(function (k) {
-      var lock = k !== 'perso' && !S.premium ? '<span class="lock">🔒</span>' : '';
+      var lock = k !== 'perso' && !prem() ? '<span class="lock">🔒</span>' : '';
       return '<button class="spacebtn' + (S.current === k ? ' on' : '') + '" data-space="' + k + '"><span class="e">' + SPACES[k].icon + '</span>' + SPACES[k].name + lock + '</button>';
     }).join('');
-    $('#pills').innerHTML = Object.keys(SPACES).map(function (k) { return '<button class="' + (S.current === k ? 'on' : '') + '" data-space="' + k + '">' + SPACES[k].icon + ' ' + SPACES[k].name + (k !== 'perso' && !S.premium ? ' 🔒' : '') + '</button>'; }).join('');
+    $('#pills').innerHTML = Object.keys(SPACES).map(function (k) { return '<button class="' + (S.current === k ? 'on' : '') + '" data-space="' + k + '">' + SPACES[k].icon + ' ' + SPACES[k].name + (k !== 'perso' && !prem() ? ' 🔒' : '') + '</button>'; }).join('');
     $('#tabbar').innerHTML = [['tableau-de-bord', '🏠', 'Accueil'], ['operations', '💳', 'Finances'], ['budgets', '🧱', 'Budgets'], ['projets', '🎯', 'Projets'], ['analyses', '📊', 'Analyses']]
       .map(function (n) { return '<button class="' + (route === n[0] ? 'on' : '') + '" data-go="' + n[0] + '"><span class="e">' + n[1] + '</span>' + n[2] + '</button>'; }).join('');
     $('#avatar').textContent = (S.name || '?').charAt(0).toUpperCase();
-    $('#banner').innerHTML = S.example ? '<div class="banner">🧪 Ce sont des données d\'exemple pour vous montrer l\'app.<button class="btn small pri" data-act="fresh">Partir de zéro</button></div>' : '';
+    renderBanner();
     var alerts = notifications();
     $('#belldot').classList.toggle('hidden', !alerts.length);
     $('#view').innerHTML = ROUTES[route]();
     $('#fab').classList.toggle('hidden', route === 'parametres' || route === 'premium');
-    save();
+    labelButtons($('#view'));
+  }
+  // les boutons qui n'affichent qu'un symbole reçoivent un nom lisible par les lecteurs d'écran
+  function labelButtons(root) { root.querySelectorAll('button[title]:not([aria-label])').forEach(function (b) { b.setAttribute('aria-label', b.title); }); }
+
+  // ---------- protection des données ----------
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = function () { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); };
+  var installEvt = null;
+  var DAY = 864e5;
+  function userTxCount() { return Object.keys(S.spaces).reduce(function (a, k) { return a + S.spaces[k].tx.filter(function (x) { return !x.rec; }).length; }, 0); }
+  function needBackup() {
+    if (S.example || userTxCount() < 5) return false;
+    var now = Date.now(), ref = S.lastExport || S.created || now;
+    return now - ref > 30 * DAY && now > (S.snoozeBackup || 0);
+  }
+  function renderBanner() {
+    var h = '';
+    if (!saveOk) h = '<div class="banner warn">⚠️ Ce navigateur n\'enregistre pas vos données (navigation privée ou stockage plein). Exportez-les avant de fermer la page.<button class="btn small pri" data-act="export">Exporter</button></div>';
+    else if (loadIssue === 'corrupt') h = '<div class="banner warn">⚠️ Vos données précédentes n\'ont pas pu être lues. Une copie intacte est gardée sur cet appareil.<button class="btn small" data-act="dl-broken">Télécharger la copie</button><button class="btn small pri" data-act="dismiss-broken">OK</button></div>';
+    else if (S.example) h = '<div class="banner">🧪 Ce sont des données d\'exemple pour vous montrer l\'app.<button class="btn small pri" data-act="fresh">Partir de zéro</button></div>';
+    else if (needBackup()) h = '<div class="banner">💾 Vos données ne sont que sur cet appareil : pensez à les sauvegarder.<button class="btn small" data-act="snooze-backup">Plus tard</button><button class="btn small pri" data-act="export">Sauvegarder</button></div>';
+    else if (!standalone() && !S.dismissed.install && isIOS) h = '<div class="banner">📲 Sur iPhone, ajoutez BudgetBlocks à l\'écran d\'accueil (bouton Partager, puis « Sur l\'écran d\'accueil ») : sinon Safari peut effacer vos données après 7 jours sans visite.<button class="btn small pri" data-act="dismiss-install">J\'ai compris</button></div>';
+    else if (!standalone() && !S.dismissed.install && installEvt) h = '<div class="banner">📲 Installez BudgetBlocks pour l\'ouvrir comme une app, même sans connexion.<button class="btn small" data-act="dismiss-install">Plus tard</button><button class="btn small pri" data-act="install">Installer</button></div>';
+    $('#banner').innerHTML = h;
+  }
+  function installHtml() {
+    if (standalone()) return '<p style="font-weight:700">✅ BudgetBlocks est installé sur cet appareil. Il fonctionne aussi sans connexion.</p>';
+    if (installEvt) return '<p style="color:var(--ink2);font-weight:600">Ouvrez BudgetBlocks comme une app, depuis votre écran d\'accueil, même sans connexion.</p><button class="btn pri" data-act="install">📲 Installer</button>';
+    if (isIOS) return '<p style="color:var(--ink2);font-weight:600">Dans Safari, touchez le bouton <b>Partager</b>, puis <b>« Sur l\'écran d\'accueil »</b>. Une fois installé, BudgetBlocks fonctionne sans connexion et Safari ne peut plus effacer vos données au bout de 7 jours.</p>';
+    return '<p style="color:var(--ink2);font-weight:600">Dans le menu de votre navigateur, choisissez <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>. BudgetBlocks fonctionnera alors sans connexion.</p>';
+  }
+  function askPersist() {
+    if (S.example || !navigator.storage || !navigator.storage.persist) return;
+    navigator.storage.persisted().then(function (ok) { if (!ok) return navigator.storage.persist(); }).catch(function () { /* non pris en charge */ });
+  }
+  function download(name, text) {
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  // annulation : on garde une copie de l'état avant une action destructrice
+  function undoTo(snapshot) { return function () { var s = cleanState(JSON.parse(snapshot)); if (s) { S = s; render(); toast('↩️ Action annulée'); } }; }
+  function importText(txt) {
+    if (txt.length > MAX_IMPORT) { toast('Fichier trop volumineux'); return; }
+    var s = null;
+    try { s = cleanState(JSON.parse(txt)); } catch (er) { s = null; }
+    if (!s) { toast('Fichier non reconnu : utilisez un export BudgetBlocks'); return; }
+    confirmBox('Importer ces données ?', 'Les données actuelles de cet appareil seront remplacées par celles du fichier.', 'Importer', function () {
+      var before = JSON.stringify(S);
+      s.example = false; s.lastExport = s.lastExport || Date.now(); S = s; render(); askPersist(); toast('⬆️ Données importées', undoTo(before));
+    }, false);
   }
 
   function mascot(w) { return '<img src="../assets/blocky/content.webp" alt="" width="' + w + '" height="' + w + '">'; }
@@ -309,7 +430,7 @@
     list.forEach(function (x) {
       if (x.date !== cur) { cur = x.date; var d = parse(x.date); h += '<div class="day">' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>'; }
       var c = catOf(X, x.cat);
-      h += '<div class="op"><span class="ic" style="background:' + c.color + '">' + c.icon + '</span><div><div class="n">' + esc(x.label) + '</div><div class="c">' + esc(c.name) + (x.rec ? ' · automatique' : '') + '</div></div><span class="v num ' + (x.amount > 0 ? 'pos' : '') + '">' + eur(x.amount, true) + '</span><button class="x" data-del-tx="' + x.id + '" title="Supprimer">✕</button></div>';
+      h += '<div class="op edit" data-edit-tx="' + x.id + '" tabindex="0" role="button" aria-label="Modifier : ' + esc(x.label) + ', ' + eur(x.amount, true) + '"><span class="ic" style="background:' + c.color + '">' + c.icon + '</span><div><div class="n">' + esc(x.label) + '</div><div class="c">' + esc(c.name) + (x.rec ? ' · automatique' : '') + '</div></div><span class="v num ' + (x.amount > 0 ? 'pos' : '') + '">' + eur(x.amount, true) + '</span><button class="x" data-del-tx="' + x.id + '" title="Supprimer">✕</button></div>';
     });
     return h + '</div>';
   }
@@ -324,7 +445,7 @@
     });
     h += '<button class="btile add" data-act="add-budget"><span class="plus">+</span>Ajouter<br>un budget</button></div>';
     h += '<p style="font-weight:800;margin:14px 0 4px">Total : <span class="num">' + eur(used) + ' / ' + eur(total) + '</span></p>' + bar(total ? used / total : 0) + '</div>';
-    if (!S.premium) h += '<p style="color:var(--ink2);font-weight:700">Version gratuite : ' + FREE_BUDGETS + ' budgets maximum. <a href="#premium">Premium</a> : illimité.</p>';
+    if (!prem()) h += '<p style="color:var(--ink2);font-weight:700">Version gratuite : ' + FREE_BUDGETS + ' budgets maximum. <a href="#premium">Premium</a> : illimité.</p>';
     return h;
   }
   function vProjects() {
@@ -336,7 +457,7 @@
       h += projRow(p) + '<p style="margin:-4px 12px 12px;color:var(--ink2);font-weight:700;font-size:14px">Il reste ' + eur(rest) + '. En mettant 100 € par mois : ' + (rest ? Math.ceil(rest / 100) + ' mois' : 'objectif atteint 🎉') + '. <button class="btn small" data-del-project="' + p.id + '">Supprimer</button></p>';
     });
     h += '</div>';
-    if (!S.premium) h += '<p style="color:var(--ink2);font-weight:700">Version gratuite : ' + FREE_PROJECTS + ' projets maximum. <a href="#premium">Premium</a> : illimité.</p>';
+    if (!prem()) h += '<p style="color:var(--ink2);font-weight:700">Version gratuite : ' + FREE_PROJECTS + ' projets maximum. <a href="#premium">Premium</a> : illimité.</p>';
     return h;
   }
   var calOffset = 0, calSel = null;
@@ -406,19 +527,28 @@
       '<div class="row2"><div class="field"><label for="sFreq">Déclaration</label><select id="sFreq"><option' + (S.pro.freq === 'mensuelle' ? ' selected' : '') + '>mensuelle</option><option' + (S.pro.freq === 'trimestrielle' ? ' selected' : '') + '>trimestrielle</option></select></div>' +
       '<div class="field"><label for="sCeil">Plafond de CA (€)</label><input id="sCeil" inputmode="numeric" value="' + S.pro.ceiling + '"></div></div>' +
       '<p style="font-size:13px;color:var(--mute);font-weight:600;margin:0">Taux indicatifs 2026 hors versement libératoire. Vérifiez votre taux et votre plafond sur autoentrepreneur.urssaf.fr.</p></div>';
-    h += '<div class="card"><h2>Mes données</h2><p style="color:var(--ink2);font-weight:600">Sauvegardez vos données pour les retrouver sur un autre appareil.</p><div style="display:flex;gap:8px;flex-wrap:wrap">' +
-      '<button class="btn" data-act="export">⬇️ Exporter</button><button class="btn" data-act="copy">📋 Copier</button><label class="btn" style="cursor:pointer">⬆️ Importer<input type="file" id="importFile" accept="application/json" class="hidden"></label>' +
-      '<button class="btn" data-act="example">🧪 Recharger l\'exemple</button><button class="btn danger" data-act="reset">🗑️ Tout effacer</button></div></div>';
-    h += '<div class="card"><h2>Premium</h2><p style="font-weight:700">' + (S.premium ? '⭐ Premium actif (démo)' : 'Version gratuite') + '</p><a class="btn pri" href="#premium">' + (S.premium ? 'Gérer' : 'Découvrir Premium') + '</a></div>';
+    var last = S.lastExport ? new Date(S.lastExport).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    h += '<div class="card"><h2>Mes données</h2><p style="color:var(--ink2);font-weight:600">Vos données ne sont que sur cet appareil. Exportez-les régulièrement pour ne rien perdre, et pour les retrouver sur un autre appareil.</p>' +
+      '<p style="font-weight:800;margin:0 0 10px">' + (last ? '💾 Dernière sauvegarde : ' + last : '💾 Aucune sauvegarde pour l\'instant') + '</p><div class="btnrow">' +
+      '<button class="btn pri" data-act="export">⬇️ Exporter (fichier)</button><label class="btn" tabindex="0">⬆️ Importer un fichier<input type="file" id="importFile" accept="application/json,.json" class="hidden"></label>' +
+      '<button class="btn" data-act="copy">📋 Copier</button><button class="btn" data-act="paste">📥 Coller des données</button></div>' +
+      '<div class="btnrow" style="margin-top:14px"><button class="btn" data-act="example">🧪 Recharger l\'exemple</button><button class="btn danger" data-act="reset">🗑️ Tout effacer</button></div></div>';
+    h += '<div class="card"><h2>Installer l\'app</h2>' + installHtml() + '</div>';
+    h += '<div class="card"><h2>Premium</h2><p style="font-weight:700">' + (LANCEMENT ? '🎉 Offert pendant le lancement : tout est débloqué.' : prem() ? '⭐ Premium actif' : 'Version gratuite') + '</p><a class="btn" href="#premium">En savoir plus</a></div>';
     return h + '</div>';
   }
   function vPremium() {
+    var feats = '<ul style="font-weight:700;color:var(--ink2);line-height:1.9;margin-top:16px"><li>💼 Espace Entreprise : URSSAF, déclarations, plafond de chiffre d\'affaires</li><li>👨‍👩‍👧 Espace Foyer pour le budget commun</li><li>🧱 Budgets et projets illimités</li></ul>';
     var h = '<div class="pagetitle">⭐ BudgetBlocks Premium</div><div class="card">';
-    h += '<div class="plans"><div class="plan"><b>Mensuel</b><div class="pv">3,99 €<small style="font-size:15px"> / mois</small></div><ul><li>Sans engagement</li></ul></div>' +
-      '<div class="plan hot"><b>Annuel · 2 mois offerts</b><div class="pv">34,99 €<small style="font-size:15px"> / an</small></div><ul><li>Soit 2,92 € par mois</li></ul></div></div>';
-    h += '<ul style="font-weight:700;color:var(--ink2);line-height:1.9;margin-top:16px"><li>💼 Espace Entreprise : URSSAF, déclarations, plafond de chiffre d\'affaires</li><li>👨‍👩‍👧 Espace Foyer pour le budget commun</li><li>🧱 Budgets et projets illimités</li><li>📊 Analyses complètes et export</li></ul>';
-    h += '<div class="demo">🧪 Mode démo : le paiement n\'est pas encore branché (il passera par Stripe). Activez Premium gratuitement pour tester.</div>';
-    h += S.premium ? '<button class="btn" data-act="premium-off">Revenir à la version gratuite</button>' : '<button class="btn pri" data-act="premium-on">Activer Premium (démo)</button>';
+    if (LANCEMENT) {
+      h += '<div class="demo ok">🎉 Pendant le lancement, Premium est offert : tout est déjà débloqué, sans carte bancaire et sans compte.</div>' + feats;
+      h += '<p style="color:var(--ink2);font-weight:600">Ensuite, Premium coûtera 3,99 € par mois ou 34,99 € par an, sans engagement. Vous serez prévenu à l\'avance, ici même. Rien ne sera prélevé automatiquement, et vos données ne seront jamais bloquées : la version gratuite reste disponible.</p>';
+      h += '<a class="btn pri" href="#tableau-de-bord">Revenir à mon budget</a>';
+    } else {
+      h += '<div class="plans"><div class="plan"><b>Mensuel</b><div class="pv">3,99 €<small style="font-size:15px"> / mois</small></div><ul><li>Sans engagement</li></ul></div>' +
+        '<div class="plan hot"><b>Annuel · 2 mois offerts</b><div class="pv">34,99 €<small style="font-size:15px"> / an</small></div><ul><li>Soit 2,92 € par mois</li></ul></div></div>' + feats;
+      h += prem() ? '<div class="demo ok">⭐ Premium est actif sur cet appareil.</div>' : '<div class="demo">Le paiement en ligne ouvre bientôt.</div>';
+    }
     return h + '</div>';
   }
 
@@ -431,18 +561,32 @@
   }
 
   // ---------- fenêtres ----------
+  var opener = null;
   function modal(html, onMount) {
     var m = $('#modal');
-    m.innerHTML = '<div class="modal" id="mbg"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
+    if (!m.innerHTML) opener = document.activeElement;
+    m.innerHTML = '<div class="modal" id="mbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">' + html + '</div></div>';
+    var h3 = m.querySelector('h3'); if (h3) h3.id = 'mTitle';
     $('#mbg').addEventListener('pointerdown', function (e) { if (e.target.id === 'mbg') close(); });
-    var x = m.querySelector('.x'); if (x) x.onclick = close;
+    m.querySelectorAll('.x').forEach(function (x) { x.setAttribute('aria-label', 'Fermer'); x.onclick = close; });
     if (onMount) onMount(m);
-    var f = m.querySelector('input,select'); if (f) setTimeout(function () { f.focus(); }, 50);
+    var f = m.querySelector('input:not([type=hidden]),select,textarea') || m.querySelector('.btns .btn');
+    if (f) setTimeout(function () { f.focus(); }, 50);
   }
-  function close() { $('#modal').innerHTML = ''; }
-  function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; $('#toasts').appendChild(d); setTimeout(function () { d.remove(); }, 3100); }
-  function confirmBox(title, text, ok, fn) {
-    modal('<h3>' + title + '<button class="x">✕</button></h3><p style="font-weight:600;color:var(--ink2)">' + text + '</p><div class="btns"><button class="btn" id="cNo">Annuler</button><button class="btn danger" id="cOk">' + ok + '</button></div>', function () {
+  function close() {
+    var m = $('#modal'); if (!m.innerHTML) return;
+    m.innerHTML = '';
+    if (opener && document.contains(opener)) try { opener.focus(); } catch (e) { /* élément disparu */ }
+    opener = null;
+  }
+  function toast(t, undo) {
+    var d = document.createElement('div'); d.className = 'toast' + (undo ? ' long' : ''); d.setAttribute('role', 'status');
+    d.appendChild(document.createTextNode(t));
+    if (undo) { var b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = function () { d.remove(); undo(); }; d.appendChild(b); }
+    $('#toasts').appendChild(d); setTimeout(function () { d.remove(); }, undo ? 5600 : 3100);
+  }
+  function confirmBox(title, text, ok, fn, danger) {
+    modal('<h3>' + title + '<button class="x">✕</button></h3><p style="font-weight:600;color:var(--ink2)">' + text + '</p><div class="btns"><button class="btn" id="cNo">Annuler</button><button class="btn ' + (danger === false ? 'pri' : 'danger') + '" id="cOk">' + ok + '</button></div>', function () {
       $('#cNo').onclick = close; $('#cOk').onclick = function () { close(); fn(); };
     });
   }
@@ -451,35 +595,44 @@
   }
 
   // ajout d'opération (en 2 secondes)
-  function addTx(kind) {
+  function addTx(kind, editId) {
     var X = sp();
-    kind = kind || 'out';
+    var ex = editId ? X.tx.find(function (x) { return x.id === editId; }) : null;
+    if (editId && !ex) return;
+    kind = kind || (ex ? (ex.amount > 0 ? 'in' : 'out') : 'out');
     var freq = {}, catCount = {};
     X.tx.forEach(function (x) { if (x.amount < 0 && !x.rec && x.cat !== 'epargne') { var k = x.label + '|' + x.cat; freq[k] = (freq[k] || 0) + 1; catCount[x.cat] = (catCount[x.cat] || 0) + 1; } });
     var topCat = Object.keys(catCount).filter(function (c) { return X.budgets.some(function (b) { return b.id === c; }); }).sort(function (a, b) { return catCount[b] - catCount[a]; })[0];
-    var cat = kind === 'in' ? 'revenu' : (topCat || (X.budgets[0] ? X.budgets[0].id : 'autre'));
+    var cat = kind === 'in' ? 'revenu' : (ex && ex.cat !== 'revenu' ? ex.cat : (topCat || (X.budgets[0] ? X.budgets[0].id : 'autre')));
     var favs = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 4);
     var chips = function () {
       if (kind === 'in') return '<button class="on" data-cat="revenu">💶 Revenu</button>';
       return X.budgets.map(function (b) { return '<button data-cat="' + b.id + '" class="' + (b.id === cat ? 'on' : '') + '">' + b.icon + ' ' + esc(b.name) + '</button>'; }).join('') + '<button data-cat="autre" class="' + (cat === 'autre' ? 'on' : '') + '">🧾 Autre</button>';
     };
-    modal('<h3>' + (kind === 'in' ? '💶 Nouveau revenu' : '🧾 Nouvelle dépense') + '<button class="x">✕</button></h3>' +
+    modal('<h3>' + (ex ? '✏️ Modifier l\'opération' : kind === 'in' ? '💶 Nouveau revenu' : '🧾 Nouvelle dépense') + '<button class="x">✕</button></h3>' +
       '<div class="seg"><button data-k="out" class="' + (kind === 'out' ? 'on' : '') + '">Dépense</button><button data-k="in" class="' + (kind === 'in' ? 'on' : '') + '">Revenu</button></div>' +
-      '<div class="field"><input id="tAmt" class="amount-in" inputmode="decimal" placeholder="0 €" aria-label="Montant"></div>' +
-      (kind === 'out' && favs.length ? '<div class="field"><label>Dépenses fréquentes</label><div class="chips" id="favs">' + favs.map(function (f) { var p = f.split('|'); return '<button data-fav="' + esc(f) + '">' + catOf(X, p[1]).icon + ' ' + esc(p[0]) + '</button>'; }).join('') + '</div></div>' : '') +
+      '<div class="field"><input id="tAmt" class="amount-in" inputmode="decimal" placeholder="0 €" aria-label="Montant"' + (ex ? ' value="' + String(Math.abs(ex.amount)).replace('.', ',') + '"' : '') + '></div>' +
+      (kind === 'out' && favs.length && !ex ? '<div class="field"><label>Dépenses fréquentes</label><div class="chips" id="favs">' + favs.map(function (f) { var p = f.split('|'); return '<button data-fav="' + esc(f) + '">' + catOf(X, p[1]).icon + ' ' + esc(p[0]) + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="field"><label>Bloc</label><div class="chips" id="cats">' + chips() + '</div></div>' +
-      '<div class="row2"><div class="field"><label for="tLab">Libellé</label><input id="tLab" placeholder="' + (kind === 'in' ? 'Salaire, remboursement…' : 'Courses, essence…') + '"></div><div class="field"><label for="tDate">Date</label><input id="tDate" type="date" value="' + ymd(today()) + '"></div></div>' +
-      '<label class="check"><input type="checkbox" id="tRec"> Se répète chaque mois</label>' +
-      '<div class="btns"><button class="btn pri" id="tOk">Enregistrer</button></div>', function (m) {
-        m.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { addTx(b.dataset.k); }; });
+      '<div class="row2"><div class="field"><label for="tLab">Libellé</label><input id="tLab" maxlength="80" placeholder="' + (kind === 'in' ? 'Salaire, remboursement…' : 'Courses, essence…') + '"' + (ex ? ' value="' + esc(ex.label) + '"' : '') + '></div><div class="field"><label for="tDate">Date</label><input id="tDate" type="date" value="' + (ex ? ex.date : ymd(today())) + '"></div></div>' +
+      (ex ? (ex.rec ? '<p style="font-size:13.5px;color:var(--mute);font-weight:700;margin:0 0 12px">🔁 Opération automatique : la modification ne concerne que ce mois-ci.</p>' : '') : '<label class="check"><input type="checkbox" id="tRec"> Se répète chaque mois</label>') +
+      '<div class="btns">' + (ex ? '<button class="btn danger" id="tDel">Supprimer</button>' : '') + '<button class="btn pri" id="tOk">Enregistrer</button></div>', function (m) {
+        m.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { addTx(b.dataset.k, editId); }; });
+        if (ex) $('#tDel').onclick = function () { close(); delTx(ex.id); };
         var bindCats = function () { m.querySelectorAll('#cats [data-cat]').forEach(function (b) { b.onclick = function () { cat = b.dataset.cat; m.querySelectorAll('#cats [data-cat]').forEach(function (o) { o.classList.toggle('on', o === b); }); }; }); };
         bindCats();
         m.querySelectorAll('[data-fav]').forEach(function (b) { b.onclick = function () { var p = b.dataset.fav.split('|'); $('#tLab').value = p[0]; cat = p[1]; m.querySelectorAll('#cats [data-cat]').forEach(function (o) { o.classList.toggle('on', o.dataset.cat === cat); }); $('#tAmt').focus(); }; });
         var submit = function () {
-          var a = num($('#tAmt').value);
+          var a = Math.round(Math.min(1e9, num($('#tAmt').value)) * 100) / 100;
           if (a <= 0) { $('#tAmt').focus(); toast('Indiquez un montant'); return; }
           var label = $('#tLab').value.trim() || (kind === 'in' ? 'Revenu' : catOf(X, cat).name);
-          var date = $('#tDate').value || ymd(today());
+          var date = DATE_RE.test($('#tDate').value) ? $('#tDate').value : ymd(today());
+          label = label.slice(0, 80);
+          if (ex) {
+            if (ex.rec && ex.date.slice(0, 7) !== date.slice(0, 7)) skipMonth(X, ex);
+            ex.amount = kind === 'in' ? a : -a; ex.label = label; ex.cat = cat; ex.date = date;
+            close(); render(); toast('✏️ Opération modifiée'); return;
+          }
           if ($('#tRec').checked) {
             var r = { id: uid(), label: label, amount: a, day: parse(date).getDate(), cat: cat, kind: kind, start: date.slice(0, 7) };
             X.rec.push(r);
@@ -491,10 +644,22 @@
         m.querySelector('.sheet').addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
       });
   }
+  function skipMonth(X, x) {
+    var r = X.rec.find(function (rr) { return rr.id === x.rec; });
+    if (r) { r.skip = (r.skip || []).filter(function (m) { return m !== x.date.slice(0, 7); }).concat([x.date.slice(0, 7)]).slice(-120); }
+  }
+  function delTx(id) {
+    var X = sp(), x = X.tx.find(function (t) { return t.id === id; });
+    if (!x) return;
+    var before = JSON.stringify(S);
+    if (x.rec) skipMonth(X, x); // sinon l'opération automatique réapparaîtrait aussitôt
+    X.tx = X.tx.filter(function (t) { return t !== x; });
+    render(); toast(x.rec ? 'Supprimée pour ce mois-ci' : 'Opération supprimée', undoTo(before));
+  }
   function addRec() {
     var X = sp(), kind = 'out', cat = X.budgets[0] ? X.budgets[0].id : 'autre';
     modal('<h3>🔁 Opération récurrente<button class="x">✕</button></h3><div class="seg"><button data-k="out" class="on">Dépense</button><button data-k="in">Revenu</button></div>' +
-      '<div class="row2"><div class="field"><label for="rLab">Libellé</label><input id="rLab" placeholder="Loyer, salaire…"></div><div class="field"><label for="rAmt">Montant (€)</label><input id="rAmt" inputmode="decimal"></div></div>' +
+      '<div class="row2"><div class="field"><label for="rLab">Libellé</label><input id="rLab" maxlength="80" placeholder="Loyer, salaire…"></div><div class="field"><label for="rAmt">Montant (€)</label><input id="rAmt" inputmode="decimal"></div></div>' +
       '<div class="row2"><div class="field"><label for="rDay">Jour du mois</label><input id="rDay" type="number" min="1" max="31" value="' + today().getDate() + '"></div><div class="field"><label for="rCat">Bloc</label><select id="rCat">' + X.budgets.map(function (b) { return '<option value="' + b.id + '">' + b.icon + ' ' + esc(b.name) + '</option>'; }).join('') + '<option value="autre">🧾 Autre</option></select></div></div>' +
       '<div class="btns"><button class="btn pri" id="rOk">Enregistrer</button></div>', function (m) {
         m.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { kind = b.dataset.k; m.querySelectorAll('[data-k]').forEach(function (o) { o.classList.toggle('on', o === b); }); $('#rCat').disabled = kind === 'in'; }; });
@@ -502,18 +667,18 @@
           var a = num($('#rAmt').value), day = Math.min(31, Math.max(1, parseInt($('#rDay').value, 10) || 1));
           if (a <= 0 || !$('#rLab').value.trim()) { toast('Indiquez un libellé et un montant'); return; }
           cat = kind === 'in' ? 'revenu' : $('#rCat').value;
-          X.rec.push({ id: uid(), label: $('#rLab').value.trim(), amount: a, day: day, cat: cat, kind: kind, start: ym(today()) });
+          X.rec.push({ id: uid(), label: $('#rLab').value.trim().slice(0, 80), amount: a, day: day, cat: cat, kind: kind, start: ym(today()) });
           close(); render(); toast('🔁 Ajoutée : elle reviendra chaque mois');
         };
       });
   }
   function editBudget(id) {
     var X = sp(), b = id ? X.budgets.find(function (x) { return x.id === id; }) : null;
-    if (!b && !S.premium && X.budgets.length >= FREE_BUDGETS) return needPremium('La version gratuite permet ' + FREE_BUDGETS + ' budgets. Passez en Premium pour en créer autant que vous voulez.');
+    if (!b && !prem() && X.budgets.length >= FREE_BUDGETS) return needPremium('La version gratuite permet ' + FREE_BUDGETS + ' budgets. Passez en Premium pour en créer autant que vous voulez.');
     var icon = b ? b.icon : ICONS[X.budgets.length % ICONS.length];
     modal('<h3>' + (b ? 'Modifier le budget' : '🧱 Nouveau budget') + '<button class="x">✕</button></h3>' +
       '<div class="field"><label>Icône</label><div class="chips" id="icons">' + ICONS.map(function (i) { return '<button data-i="' + i + '" class="' + (i === icon ? 'on' : '') + '">' + i + '</button>'; }).join('') + '</div></div>' +
-      '<div class="row2"><div class="field"><label for="bName">Nom</label><input id="bName" value="' + esc(b ? b.name : '') + '" placeholder="Courses"></div><div class="field"><label for="bLim">Limite mensuelle (€)</label><input id="bLim" inputmode="decimal" value="' + (b ? b.limit : '') + '"></div></div>' +
+      '<div class="row2"><div class="field"><label for="bName">Nom</label><input id="bName" maxlength="40" value="' + esc(b ? b.name : '') + '" placeholder="Courses"></div><div class="field"><label for="bLim">Limite mensuelle (€)</label><input id="bLim" inputmode="decimal" value="' + (b ? b.limit : '') + '"></div></div>' +
       '<div class="btns">' + (b ? '<button class="btn danger" id="bDel">Supprimer</button>' : '') + '<button class="btn pri" id="bOk">Enregistrer</button></div>', function (m) {
         m.querySelectorAll('[data-i]').forEach(function (o) { o.onclick = function () { icon = o.dataset.i; m.querySelectorAll('[data-i]').forEach(function (x) { x.classList.toggle('on', x === o); }); }; });
         $('#bOk').onclick = function () {
@@ -522,15 +687,15 @@
           if (b) { b.name = n; b.limit = l; b.icon = icon; } else X.budgets.push({ id: uid(), name: n, icon: icon, color: COLORS[X.budgets.length % COLORS.length], limit: l });
           close(); render(); toast('🧱 Budget enregistré');
         };
-        if (b) $('#bDel').onclick = function () { X.budgets = X.budgets.filter(function (x) { return x !== b; }); close(); render(); toast('Budget supprimé'); };
+        if (b) $('#bDel').onclick = function () { var before = JSON.stringify(S); X.budgets = X.budgets.filter(function (x) { return x !== b; }); close(); render(); toast('Budget supprimé', undoTo(before)); };
       });
   }
   function addProject() {
     var X = sp();
-    if (!S.premium && X.projects.length >= FREE_PROJECTS) return needPremium('La version gratuite permet ' + FREE_PROJECTS + ' projets. Passez en Premium pour en créer autant que vous voulez.');
+    if (!prem() && X.projects.length >= FREE_PROJECTS) return needPremium('La version gratuite permet ' + FREE_PROJECTS + ' projets. Passez en Premium pour en créer autant que vous voulez.');
     var icon = PICONS[0];
     modal('<h3>🎯 Nouveau projet<button class="x">✕</button></h3><div class="field"><label>Icône</label><div class="chips">' + PICONS.map(function (i, k) { return '<button data-i="' + i + '" class="' + (k === 0 ? 'on' : '') + '">' + i + '</button>'; }).join('') + '</div></div>' +
-      '<div class="field"><label for="pName">Nom</label><input id="pName" placeholder="Vacances, fonds d\'urgence…"></div><div class="row2"><div class="field"><label for="pTarget">Objectif (€)</label><input id="pTarget" inputmode="decimal"></div><div class="field"><label for="pSaved">Déjà de côté (€)</label><input id="pSaved" inputmode="decimal" value="0"></div></div>' +
+      '<div class="field"><label for="pName">Nom</label><input id="pName" maxlength="60" placeholder="Vacances, fonds d\'urgence…"></div><div class="row2"><div class="field"><label for="pTarget">Objectif (€)</label><input id="pTarget" inputmode="decimal"></div><div class="field"><label for="pSaved">Déjà de côté (€)</label><input id="pSaved" inputmode="decimal" value="0"></div></div>' +
       '<div class="btns"><button class="btn pri" id="pOk">Créer</button></div>', function (m) {
         m.querySelectorAll('[data-i]').forEach(function (o) { o.onclick = function () { icon = o.dataset.i; m.querySelectorAll('[data-i]').forEach(function (x) { x.classList.toggle('on', x === o); }); }; });
         $('#pOk').onclick = function () {
@@ -568,11 +733,12 @@
 
   // ---------- événements ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('button, a');
+    var t = e.target.closest('button, a') || e.target.closest('[data-edit-tx]');
     if (!t) { if (!e.target.closest('#notif') && !e.target.closest('#bell')) $('#notif').classList.add('hidden'); return; }
     var d = t.dataset;
+    if (d.editTx) return addTx(null, d.editTx);
     if (d.space) {
-      if (d.space !== 'perso' && !S.premium) return needPremium(d.space === 'pro' ? 'L\'espace Entreprise calcule vos cotisations URSSAF, rappelle vos déclarations et surveille votre plafond de chiffre d\'affaires.' : 'L\'espace Foyer sert à gérer le budget commun de la maison, séparément de votre budget personnel.');
+      if (d.space !== 'perso' && !prem()) return needPremium(d.space === 'pro' ? 'L\'espace Entreprise calcule vos cotisations URSSAF, rappelle vos déclarations et surveille votre plafond de chiffre d\'affaires.' : 'L\'espace Foyer sert à gérer le budget commun de la maison, séparément de votre budget personnel.');
       S.current = d.space; render(); return;
     }
     if (d.go) { location.hash = d.go; return; }
@@ -581,9 +747,10 @@
     if (d.day) { calSel = d.day; render(); return; }
     if (d.editBudget) return editBudget(d.editBudget);
     if (d.saveProject) return saveToProject(d.saveProject);
-    if (d.delTx) { var X = sp(); X.tx = X.tx.filter(function (x) { return x.id !== d.delTx; }); render(); toast('Opération supprimée'); return; }
-    if (d.delRec) { X = sp(); X.rec = X.rec.filter(function (x) { return x.id !== d.delRec; }); render(); toast('Opération récurrente supprimée'); return; }
-    if (d.delProject) { X = sp(); confirmBox('Supprimer le projet ?', 'L\'argent déjà mis de côté reste dans votre historique.', 'Supprimer', function () { X.projects = X.projects.filter(function (x) { return x.id !== d.delProject; }); render(); }); return; }
+    if (d.delTx) return delTx(d.delTx);
+    var X = sp(), before;
+    if (d.delRec) { before = JSON.stringify(S); X.rec = X.rec.filter(function (x) { return x.id !== d.delRec; }); render(); toast('Opération récurrente supprimée', undoTo(before)); return; }
+    if (d.delProject) { confirmBox('Supprimer le projet ?', 'L\'argent déjà mis de côté reste dans votre historique.', 'Supprimer', function () { before = JSON.stringify(S); X.projects = X.projects.filter(function (x) { return x.id !== d.delProject; }); render(); toast('Projet supprimé', undoTo(before)); }); return; }
     switch (d.act) {
       case 'add-tx': return addTx('out');
       case 'add-rec': return addRec();
@@ -591,25 +758,40 @@
       case 'add-project': return addProject();
       case 'goal': return chooseGoal();
       case 'clear-search': opsQuery = ''; $('#q').value = ''; render(); return;
-      case 'fresh': return confirmBox('Partir de zéro ?', 'Les données d\'exemple seront effacées. Vous pourrez les recharger dans les paramètres.', 'Effacer l\'exemple', function () { wipe(); location.hash = 'tableau-de-bord'; render(); startWizard(); });
-      case 'premium-on': S.premium = true; render(); toast('⭐ Premium activé (démo)'); return;
-      case 'premium-off': S.premium = false; if (S.current !== 'perso') S.current = 'perso'; render(); return;
+      case 'fresh': return confirmBox('Partir de zéro ?', 'Les données d\'exemple seront effacées. Vous pourrez les recharger dans les paramètres.', 'Effacer l\'exemple', function () { wipe(); history.replaceState(null, '', '#tableau-de-bord'); render(); startWizard(); });
+      case 'snooze-backup': S.snoozeBackup = Date.now() + 14 * DAY; render(); return;
+      case 'dismiss-install': S.dismissed.install = true; render(); return;
+      case 'dismiss-broken': loadIssue = null; renderBanner(); return;
+      case 'dl-broken': { var raw = null; try { raw = localStorage.getItem(KEY + '_illisible'); } catch (er) { /* indisponible */ } if (raw) download('budgetblocks-copie-illisible.json', raw); return; }
+      case 'install':
+        if (installEvt) { var ev = installEvt; installEvt = null; ev.prompt(); ev.userChoice.then(function () { render(true); }, function () { /* refus */ }); }
+        return;
+      case 'paste':
+        return modal('<h3>📥 Coller des données<button class="x">✕</button></h3><p style="font-weight:600;color:var(--ink2)">Collez ici le texte copié avec « Copier » sur un autre appareil.</p><div class="field"><textarea id="pTxt" rows="6" aria-label="Données à importer" spellcheck="false"></textarea></div><div class="btns"><button class="btn pri" id="pImp">Importer</button></div>', function () {
+          $('#pImp').onclick = function () { var v = $('#pTxt').value.trim(); if (!v) { toast('Collez d\'abord vos données'); return; } importText(v); };
+        });
       case 'export': {
         try {
-          var blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
-          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'budgetblocks-' + ymd(today()) + '.json'; a.click();
-          toast('⬇️ Export lancé');
+          S.lastExport = Date.now();
+          download('budgetblocks-' + ymd(today()) + '.json', JSON.stringify(S, null, 1));
+          render(); toast('⬇️ Sauvegarde téléchargée');
         } catch (er) { toast('Export impossible ici : utilisez « Copier »'); }
         return;
       }
       case 'copy':
-        if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(S)).then(function () { toast('📋 Données copiées'); }, function () { toast('Copie refusée par le navigateur'); });
+        if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(S)).then(function () { S.lastExport = Date.now(); render(); toast('📋 Données copiées'); }, function () { toast('Copie refusée par le navigateur'); });
+        else toast('Copie impossible dans ce navigateur : utilisez « Exporter »');
         return;
-      case 'example': return confirmBox('Recharger l\'exemple ?', 'Vos données actuelles seront remplacées par les données d\'exemple.', 'Recharger', function () { S = seed(); render(); });
-      case 'reset': return confirmBox('Tout effacer ?', 'Toutes vos données seront supprimées de cet appareil.', 'Tout effacer', function () { wipe(); render(); startWizard(); });
+      case 'example': return confirmBox('Recharger l\'exemple ?', 'Vos données actuelles seront remplacées par les données d\'exemple.', 'Recharger', function () { before = JSON.stringify(S); S = seed(); render(); toast('🧪 Exemple rechargé', undoTo(before)); });
+      case 'reset': return confirmBox('Tout effacer ?', 'Toutes vos données seront supprimées de cet appareil. Pensez à les exporter avant.', 'Tout effacer', function () { before = JSON.stringify(S); wipe(); render(); toast('🗑️ Données effacées', undoTo(before)); });
     }
   });
-  function wipe() { var keepName = S.example ? '' : S.name; var prem = S.premium; S = { v: 1, name: keepName, current: 'perso', premium: prem, example: false, spaces: { perso: blankSpace(), foyer: blankSpace(), pro: blankSpace() }, pro: { rate: 21.2, freq: 'trimestrielle', ceiling: 77700 } }; S.spaces.perso.budgets = defaultBudgets(); }
+  function wipe() {
+    var keepName = S.example ? '' : S.name;
+    S = { v: 1, name: keepName, current: 'perso', premium: S.premium === true, example: false, created: Date.now(), dismissed: S.dismissed || {},
+      spaces: { perso: blankSpace(), foyer: blankSpace(), pro: blankSpace() }, pro: defPro() };
+    S.spaces.perso.budgets = defaultBudgets();
+  }
   function defaultBudgets() {
     return [['logement', 'Logement', '🏠', 700], ['courses', 'Courses', '🧺', 350], ['transports', 'Transports', '🚗', 150], ['loisirs', 'Loisirs', '🎮', 150]].map(function (b, i) { return { id: b[0], name: b[1], icon: b[2], color: COLORS[i], limit: b[3] }; });
   }
@@ -622,24 +804,32 @@
       '<div class="btns"><button class="btn pri" id="wOk">C\'est parti 🚀</button></div>', function () {
         $('#wOk').onclick = function () {
           var P = S.spaces.perso, st = ym(today());
-          S.name = $('#wName').value.trim();
+          S.name = str($('#wName').value, 30);
           var sal = num($('#wSal').value), rent = num($('#wRent').value);
           if (sal > 0) P.rec.push({ id: uid(), label: 'Salaire', amount: sal, day: Math.min(31, Math.max(1, +$('#wDay').value || 1)), cat: 'revenu', kind: 'in', start: st });
           if (rent > 0) P.rec.push({ id: uid(), label: 'Loyer', amount: rent, day: Math.min(31, Math.max(1, +$('#wRDay').value || 5)), cat: 'logement', kind: 'out', start: st });
-          close(); render(); toast('✅ Votre budget est prêt');
+          close(); render(); askPersist(); toast('✅ Votre budget est prêt');
         };
       });
   }
   document.addEventListener('change', function (e) {
     var id = e.target.id;
-    if (id === 'sName') { S.name = e.target.value.trim(); render(); }
-    if (id === 'sRate') { S.pro.rate = parseFloat(e.target.value); save(); toast('Taux enregistré'); }
-    if (id === 'sFreq') { S.pro.freq = e.target.value; save(); }
-    if (id === 'sCeil') { S.pro.ceiling = Math.max(0, num(e.target.value)); save(); }
+    if (id === 'sName') { S.name = str(e.target.value, 30); render(); }
+    if (id === 'sRate') {
+      var rate = parseFloat(e.target.value);
+      if (S.pro.ceiling === defCeil(S.pro.rate)) S.pro.ceiling = defCeil(rate); // le plafond suit l'activité, sauf s'il a été modifié à la main
+      S.pro.rate = rate; render(); toast('Taux enregistré');
+    }
+    if (id === 'sFreq') { S.pro.freq = e.target.value === 'mensuelle' ? 'mensuelle' : 'trimestrielle'; save(); }
+    if (id === 'sCeil') { S.pro.ceiling = Math.max(0, Math.min(1e9, num(e.target.value))); save(); }
     if (id === 'importFile' && e.target.files[0]) {
+      var file = e.target.files[0];
+      e.target.value = '';
+      if (file.size > MAX_IMPORT) { toast('Fichier trop volumineux'); return; }
       var r = new FileReader();
-      r.onload = function () { try { var s = JSON.parse(r.result); if (s && s.v === 1 && s.spaces) { S = s; render(); toast('⬆️ Données importées'); } else toast('Fichier non reconnu'); } catch (er) { toast('Fichier non reconnu'); } };
-      r.readAsText(e.target.files[0]);
+      r.onload = function () { importText(String(r.result)); };
+      r.onerror = function () { toast('Lecture du fichier impossible'); };
+      r.readAsText(file);
     }
   });
   $('#q').addEventListener('input', function (e) { opsQuery = e.target.value; if (route !== 'operations') { opsFilter = 'tout'; location.hash = 'operations'; } else render(); });
@@ -649,12 +839,37 @@
     box.classList.toggle('hidden');
   });
   $('#fab').addEventListener('click', function () { addTx('out'); });
-  window.addEventListener('hashchange', function () { close(); render(); window.scrollTo(0, 0); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  window.addEventListener('hashchange', function () { close(); if (!shortcut()) render(); window.scrollTo(0, 0); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') close();
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.dataset && e.target.dataset.editTx) { e.preventDefault(); addTx(null, e.target.dataset.editTx); }
+    var file = e.target.matches && e.target.matches('label.btn') && e.target.querySelector('input[type=file]');
+    if (file) { e.preventDefault(); file.click(); }
+  });
+  // un autre onglet a modifié les données : on les recharge au lieu de les écraser
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY || !e.newValue) return;
+    try { var s = cleanState(JSON.parse(e.newValue)); if (s) { S = s; close(); render(true); } } catch (er) { /* ignoré */ }
+  });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderBanner(); if (route === 'parametres') render(true); });
+  window.addEventListener('appinstalled', function () { installEvt = null; toast('📲 BudgetBlocks est installé'); render(true); });
+  // raccourci « Ajouter une dépense » de l'icône de l'app
+  function shortcut() {
+    if (location.hash !== '#ajouter') return false;
+    history.replaceState(null, '', '#tableau-de-bord');
+    render(); addTx('out');
+    return true;
+  }
 
   // ---------- démarrage ----------
   S = load() || seed();
-  if (!S.pro) S.pro = { rate: 21.2, freq: 'trimestrielle', ceiling: 77700 };
-  if (S.current !== 'perso' && !S.premium) S.current = 'perso';
-  render();
+  if (!S.created && !S.example) S.created = Date.now();
+  if (S.current !== 'perso' && !prem()) S.current = 'perso';
+  if (!shortcut()) render();
+  askPersist();
+  // fonctionnement hors connexion (uniquement sur un vrai site en https)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* pas de mode hors connexion */ }); });
+  }
 })();

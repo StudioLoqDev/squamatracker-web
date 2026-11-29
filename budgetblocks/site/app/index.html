@@ -7,14 +7,27 @@
 <meta name="description" content="Votre budget BudgetBlocks : disponible jusqu'à la prochaine paie, budgets, projets et échéances. Sans connexion bancaire.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#24176a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BudgetBlocks">
+<meta property="og:title" content="BudgetBlocks — mon budget">
+<meta property="og:description" content="Combien puis-je encore dépenser jusqu'à ma prochaine paie ? BudgetBlocks vous répond, sans jamais accéder à votre banque.">
+<meta property="og:image" content="https://www.budgetblocks.fr/assets/og.jpg">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BudgetBlocks">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="../assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800;900&display=swap">
+<link rel="preload" href="../assets/fonts/figtree-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/app.css">
 </head>
 <body>
+<a class="skip" href="#view">Aller au contenu</a>
 <div class="layout">
   <aside class="side" aria-label="Menu">
     <a class="brand" href="../"><img src="../assets/logo-3d.webp" alt="" width="46" height="46"><span><b>BudgetBlocks</b><small>Gérez, prévoyez, respirez !</small></span></a>
@@ -33,13 +46,14 @@
     </header>
     <div id="notif" class="notif hidden"></div>
     <div id="banner"></div>
-    <main id="view"></main>
+    <main id="view" tabindex="-1"></main>
   </div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Navigation"></nav>
 <button class="fab" id="fab" aria-label="Ajouter une dépense">+</button>
 <div id="modal"></div>
-<div class="toasts" id="toasts"></div>
-<script src="../assets/app.js"></script>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:20px;font-weight:700">BudgetBlocks a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="../assets/app.js" defer></script>
 </body>
 </html>

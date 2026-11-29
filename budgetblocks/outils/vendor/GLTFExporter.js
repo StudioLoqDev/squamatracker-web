@@ -24,8 +24,8 @@ import {
 	CompressedTexture,
 	Vector3,
 	Quaternion,
-} from 'three';
-import { decompress } from './../utils/TextureUtils.js';
+} from '../../site/assets/vendor/three-r160/three.module.min.js';
+import { decompress } from './TextureUtils.js';
 
 
 /**

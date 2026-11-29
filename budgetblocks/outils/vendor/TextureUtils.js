@@ -8,7 +8,7 @@ import {
 	WebGLRenderer,
 	CanvasTexture,
 	SRGBColorSpace
-} from 'three';
+} from '../../site/assets/vendor/three-r160/three.module.min.js';
 
 let _renderer;
 let fullscreenQuadGeometry;

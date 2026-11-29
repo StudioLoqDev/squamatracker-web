@@ -2,9 +2,9 @@
 //  Blocky — la mascotte 3D de BudgetBlocks (Three.js)
 //  Chaque partie est un nœud nommé : facile à animer dans Blender, C4D, Spline…
 // =========================================================
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as THREE from './vendor/three-r160/three.module.min.js';
+import { RoundedBoxGeometry } from './vendor/three-r160/RoundedBoxGeometry.js';
+import { RoomEnvironment } from './vendor/three-r160/RoomEnvironment.js';
 
 export const PALETTE = {
   violet: '#7d5cff', violetDark: '#6646ee', lilac: '#a98cff', ink: '#211654', blush: '#ff7fae',

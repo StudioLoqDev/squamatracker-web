@@ -211,7 +211,7 @@ GUIDES = [
 <p>En déclaration mensuelle, vous avez jusqu'à la fin du mois suivant. <b>Même sans chiffre d'affaires, il faut déclarer « 0 »</b>, sinon des pénalités peuvent s'appliquer.</p>
 
 <h2>Surveiller ses plafonds</h2>
-<p>La micro-entreprise a des plafonds de chiffre d'affaires annuel : 188 700 € pour la vente et 77 700 € pour les services sur la période 2023-2025. Ils sont révisés tous les trois ans, vérifiez le montant en vigueur. La franchise de TVA a ses propres seuils, plus bas : renseignez-vous sur impots.gouv.fr.</p>
+<p>La micro-entreprise a des plafonds de chiffre d'affaires annuel : 203 100 € pour la vente et 83 600 € pour les services sur la période 2026-2028 (contre 188 700 € et 77 700 € de 2023 à 2025). Ils sont révisés tous les trois ans, vérifiez le montant en vigueur. La franchise de TVA a ses propres seuils, plus bas : renseignez-vous sur impots.gouv.fr.</p>
 
 <h2>La méthode BudgetBlocks</h2>
 <p>Dans l'espace Entreprise, indiquez votre activité : à chaque encaissement saisi, BudgetBlocks calcule la part à mettre de côté, la retire de votre disponible, vous rappelle la prochaine date de déclaration et vous prévient quand vous approchez du plafond.</p>
@@ -310,6 +310,12 @@ GUIDES = [
   }
 ]
 
+
+# Pendant le lancement, toutes les fonctions Premium sont offertes (même réglage que LANCEMENT dans site/assets/app.js).
+LANCEMENT = True
+OG_ALT = "Blocky, la mascotte violette de BudgetBlocks, sur une pile de blocs, et la question : il vous reste combien jusqu'à la paie ?"
+
+# {r} = chemin vers la racine du site (« ../ » pour les guides, « » à la racine, « / » pour la page 404)
 HEAD = """<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -317,58 +323,158 @@ HEAD = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title} | BudgetBlocks</title>
 <meta name="description" content="{desc}">
-<link rel="canonical" href="{url}">
-<meta property="og:type" content="{ogtype}">
+{meta}<meta property="og:type" content="{ogtype}">
+<meta property="og:site_name" content="BudgetBlocks">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:url" content="{url}">
+<meta property="og:image" content="{site}/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{og_alt}">
 <meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#24176a">
-<link rel="icon" href="../assets/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../assets/site.css">
-<script type="application/ld+json">{ld}</script>
-</head>
+<link rel="icon" href="{r}assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="{r}assets/apple-touch-icon.png">
+<link rel="preload" href="{r}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{r}assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{r}assets/fonts/fonts.css">
+<link rel="stylesheet" href="{r}assets/site.css">
+{ld}</head>
 <body>
+<a class="skip" href="#contenu">Aller au contenu</a>
 <header class="nav"><div class="wrap">
-  <a class="logo" href="../"><img src="../assets/logo-3d.webp" alt="" width="42" height="42">BudgetBlocks</a>
-  <nav class="links" aria-label="Navigation principale"><a href="../#comment">Comment ça marche</a><a href="../#tarifs">Tarifs</a><a href="./">Guides</a><a class="btn pri" href="../app/">Ouvrir l'app</a></nav>
+  <a class="logo" href="{home}"><img src="{r}assets/logo-3d.webp" alt="" width="42" height="42">BudgetBlocks</a>
+  <nav class="links" aria-label="Navigation principale"><a href="{home}#comment">Comment ça marche</a><a href="{home}#tarifs">Tarifs</a><a href="{r}guides/">Guides</a><a class="btn pri" href="{r}app/">Ouvrir l'app</a></nav>
 </div></header>
 """
 FOOT = """<footer><div class="wrap">
   <div class="wordmark">BudgetBlocks</div>
-  <div class="row"><span>Gérez, prévoyez, respirez.</span><span><a href="../app/">L'app</a><a href="./">Guides</a><a href="../confidentialite.html">Confidentialité</a><a href="../mentions-legales.html">Mentions légales</a></span></div>
+  <div class="row"><span>Gérez, prévoyez, respirez.</span><span><a href="{r}app/">L'app</a><a href="{r}guides/">Guides</a><a href="{r}confidentialite.html">Confidentialité</a><a href="{r}cgu.html">Conditions d'utilisation</a><a href="{r}mentions-legales.html">Mentions légales</a></span></div>
 </div></footer>
 </body>
 </html>
 """
-CTA = """<div class="app-cta"><img src="../assets/blocky/salut.webp" alt="" width="96" height="96"><div><p>Combien pouvez-vous encore dépenser jusqu'à votre prochaine paie ? BudgetBlocks vous le dit, sans jamais accéder à votre banque.</p><a class="btn pri" href="../app/">Essayer gratuitement</a></div></div>"""
+CTA = """<div class="app-cta"><img src="../assets/blocky/salut.webp" alt="" width="96" height="96" loading="lazy"><div><p>Combien pouvez-vous encore dépenser jusqu'à votre prochaine paie ? BudgetBlocks vous le dit, sans jamais accéder à votre banque.</p><a class="btn pri" href="../app/">Essayer gratuitement</a></div></div>"""
+
+def esc(s): return html.escape(s, quote=True)
+
+def head(title, desc, r, url=None, ogtype="website", ld=None, noindex=False):
+    meta = ""
+    if noindex: meta += '<meta name="robots" content="noindex">\n'
+    if url: meta += f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n'
+    ld_tag = f'<script type="application/ld+json">{ld}</script>\n' if ld else ""
+    home = "/" if r == "/" else (r or "./")
+    return HEAD.format(title=esc(title), desc=esc(desc), meta=meta, ogtype=ogtype, site=SITE, og_alt=esc(OG_ALT), r=r, home=home, ld=ld_tag)
+
+def foot(r): return FOOT.format(r=r)
 
 def ld_for(g, url):
     return json.dumps({"@context": "https://schema.org", "@graph": [
         {"@type": "Article", "headline": g["title"], "description": g["desc"], "inLanguage": "fr-FR",
-         "datePublished": UPDATED, "dateModified": UPDATED, "mainEntityOfPage": url,
+         "datePublished": UPDATED, "dateModified": UPDATED, "mainEntityOfPage": url, "image": SITE + "/assets/og.jpg",
          "author": {"@type": "Organization", "name": "BudgetBlocks", "url": SITE + "/"},
-         "publisher": {"@type": "Organization", "name": "BudgetBlocks", "logo": {"@type": "ImageObject", "url": SITE + "/assets/logo.svg"}}},
+         "publisher": {"@type": "Organization", "name": "BudgetBlocks", "logo": {"@type": "ImageObject", "url": SITE + "/assets/icons/icon-512.png"}}},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in g["faq"]]},
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Accueil", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": "Guides", "item": SITE + "/guides/"},
             {"@type": "ListItem", "position": 3, "name": g["h1"], "item": url}]}
-    ]}, ensure_ascii=False)
+    ]}, ensure_ascii=False).replace("</", "<\\/")
 
-def esc(s): return html.escape(s, quote=True)
+TODO = '<span class="todo">[À compléter : {}]</span>'
+
+PRIX = ("Pendant le lancement, toutes les fonctions Premium sont offertes. Aucun paiement n'est demandé et aucun moyen de paiement n'est enregistré. "
+        "Si Premium devient payant, ce sera annoncé à l'avance dans l'application, la version gratuite restera disponible et aucune donnée ne sera bloquée ni supprimée."
+        if LANCEMENT else "Premium est proposé au prix affiché sur la page Tarifs, sans engagement.")
+
+PAGES = [
+  {"file": "mentions-legales.html", "title": "Mentions légales", "desc": "Mentions légales du site BudgetBlocks : éditeur, hébergement, propriété intellectuelle.",
+   "body": f"""
+<h1>Mentions légales</h1>
+<div class="meta">Mis à jour le {UPDATED_FR}</div>
+<h2>Éditeur du site</h2>
+<p>{TODO.format("prénom et nom")}, entrepreneur individuel (micro-entreprise){", " + TODO.format("nom commercial")}<br>
+SIREN : {TODO.format("numéro SIREN")}<br>
+Adresse : {TODO.format("adresse de l'entreprise ou de domiciliation")}<br>
+Contact : {TODO.format("adresse e-mail de contact")}</p>
+<h2>Directeur de la publication</h2>
+<p>{TODO.format("prénom et nom")}</p>
+<h2>Hébergement</h2>
+<p>Netlify, Inc., 101 2nd Street, Suite 575, San Francisco, CA 94105, États-Unis. Site : netlify.com. {TODO.format("vérifier l'adresse et ajouter le téléphone de l'hébergeur")}</p>
+<h2>Propriété intellectuelle</h2>
+<p>Les textes, illustrations, logos et la mascotte Blocky sont la propriété de l'éditeur. Toute reproduction sans autorisation est interdite. Les polices Figtree et Bricolage Grotesque sont distribuées sous licence SIL Open Font License, la bibliothèque 3D three.js sous licence MIT.</p>
+<h2>Avertissement</h2>
+<p>Les guides publiés sur ce site sont fournis à titre d'information générale et ne constituent pas un conseil financier, fiscal ou juridique personnalisé.</p>
+"""},
+  {"file": "confidentialite.html", "title": "Confidentialité", "desc": "Politique de confidentialité de BudgetBlocks : aucune connexion bancaire, aucun cookie, aucun traceur, vos données restent sur votre appareil.",
+   "body": f"""
+<h1>Confidentialité</h1>
+<div class="meta">Mis à jour le {UPDATED_FR}</div>
+<div class="tldr"><b>En bref</b>BudgetBlocks ne vous demande jamais vos identifiants bancaires et ne se connecte à aucune banque. Ce que vous saisissez dans l'application reste dans le navigateur de votre appareil : nous ne le recevons pas et ne pouvons pas le lire. Aucun cookie, aucun traceur, aucune publicité.</div>
+<h2>Qui est responsable ?</h2>
+<p>L'éditeur du site, présenté dans les <a href="mentions-legales.html">mentions légales</a>.</p>
+<h2>Quelles données saisissez-vous ?</h2>
+<p>Uniquement ce que vous tapez vous-même : votre prénom, vos revenus, vos dépenses, vos budgets, vos projets et les réglages de l'espace Entreprise. Vous n'avez pas de compte à créer : nous ne connaissons ni votre nom, ni votre adresse e-mail.</p>
+<h2>Où sont-elles stockées ?</h2>
+<p>Dans le stockage local de votre navigateur, sur votre appareil. Elles ne sont jamais envoyées sur nos serveurs. Conséquence : si vous videz les données de votre navigateur, utilisez la navigation privée ou changez d'appareil, nous ne pouvons pas les récupérer. Utilisez l'export dans les paramètres de l'application pour garder une copie.</p>
+<p>Sur iPhone et iPad, Safari peut effacer les données d'un site que vous n'avez pas ouvert depuis 7 jours. Pour l'éviter, ajoutez BudgetBlocks à votre écran d'accueil : l'application installée n'est pas concernée.</p>
+<h2>Accès bancaire</h2>
+<p>Aucun. BudgetBlocks ne lit pas vos comptes, ne demande pas vos identifiants et n'utilise aucun service d'agrégation bancaire.</p>
+<h2>Cookies, mesure d'audience et publicité</h2>
+<p>Le site n'utilise aucun cookie, aucun outil de mesure d'audience et aucune publicité. C'est pour cela qu'aucun bandeau de consentement ne s'affiche. Les polices de caractères et toutes les ressources sont servies depuis notre propre site : votre navigateur n'appelle aucun service tiers (ni Google, ni réseau social).</p>
+<h2>Hébergement et journaux techniques</h2>
+<p>Le site est hébergé par Netlify. Comme tout hébergeur, Netlify enregistre des journaux techniques (adresse IP, date, page demandée, type de navigateur) pour assurer la sécurité et le bon fonctionnement du service. Netlify étant une société américaine, ces journaux peuvent être traités aux États-Unis, dans les conditions décrites dans sa politique de confidentialité.</p>
+<h2>Application installable et hors connexion</h2>
+<p>L'application enregistre une copie de ses propres fichiers (pages, styles, images) sur votre appareil pour fonctionner sans connexion. Cette copie ne contient aucune donnée personnelle.</p>
+<h2>Paiement</h2>
+<p>{"Pendant le lancement, Premium est offert : aucun paiement n'est collecté et aucune donnée de paiement n'est traitée." if LANCEMENT else ""} {TODO.format("lors de l'ouverture des paiements, indiquer le prestataire (par exemple Stripe), les données transmises et leur durée de conservation")}</p>
+<h2>Vos droits</h2>
+<p>Vos données étant uniquement sur votre appareil, vous en gardez le contrôle total : vous pouvez les exporter ou les effacer à tout moment depuis les paramètres de l'application. Pour toute question : {TODO.format("adresse e-mail de contact")}. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).</p>
+"""},
+  {"file": "cgu.html", "title": "Conditions d'utilisation", "desc": "Conditions générales d'utilisation de BudgetBlocks, l'application de budget sans connexion bancaire.",
+   "body": f"""
+<h1>Conditions d'utilisation</h1>
+<div class="meta">Mis à jour le {UPDATED_FR}</div>
+<div class="tldr"><b>En bref</b>BudgetBlocks est un outil pour vous aider à suivre votre budget. Il ne remplace pas un conseiller. Vos données restent sur votre appareil : pensez à les sauvegarder.</div>
+<h2>1. Le service</h2>
+<p>BudgetBlocks est une application web d'aide à la gestion du budget personnel et de la micro-entreprise. Elle s'utilise sans compte, dans le navigateur ou installée sur l'écran d'accueil. Elle ne se connecte à aucune banque. L'éditeur est présenté dans les <a href="mentions-legales.html">mentions légales</a>.</p>
+<h2>2. Prix</h2>
+<p>La version gratuite est gratuite, sans limite de durée. {PRIX}</p>
+<h2>3. Vos données et leurs sauvegardes</h2>
+<p>Les données que vous saisissez sont enregistrées uniquement sur votre appareil, dans votre navigateur. L'éditeur n'y a pas accès et ne peut pas les restaurer. Il vous appartient de les sauvegarder avec l'export disponible dans les paramètres, en particulier avant de changer d'appareil ou d'effacer les données de votre navigateur.</p>
+<h2>4. Des calculs indicatifs</h2>
+<p>Les montants affichés (disponible, échéances, cotisations URSSAF, plafonds) sont calculés à partir de ce que vous saisissez. Les taux et plafonds de la micro-entreprise sont donnés à titre indicatif et peuvent évoluer. Ils ne constituent pas un conseil financier, fiscal ou juridique : vérifiez votre situation sur autoentrepreneur.urssaf.fr et impots.gouv.fr. Vous restez seul responsable de vos déclarations et de vos décisions.</p>
+<h2>5. Disponibilité et évolutions</h2>
+<p>L'éditeur fait son possible pour que le service soit accessible et fonctionne correctement, sans pouvoir le garantir en permanence. Le service peut évoluer pour être amélioré.</p>
+<h2>6. Responsabilité</h2>
+<p>Dans les limites prévues par la loi, l'éditeur ne peut être tenu responsable des décisions prises à partir des calculs de l'application, ni de la perte de données stockées sur votre appareil.</p>
+<h2>7. Propriété intellectuelle</h2>
+<p>La marque BudgetBlocks, la mascotte Blocky, les textes et les illustrations appartiennent à l'éditeur.</p>
+<h2>8. Droit applicable</h2>
+<p>Ces conditions sont soumises au droit français. En cas de litige, une solution amiable sera recherchée en priorité. {TODO.format("lors de l'ouverture des paiements, ajouter les conditions de vente, le droit de rétractation et le médiateur de la consommation")}</p>
+"""},
+]
+
+ERR404 = """<main class="wrap notfound" id="contenu">
+<img src="/assets/blocky/surpris.webp" alt="Blocky, surpris" width="220" height="220">
+<h1>Oups, ce bloc n'existe pas.</h1>
+<p>La page que vous cherchez a été déplacée ou n'a jamais existé. Blocky est aussi surpris que vous.</p>
+<div class="cta-row"><a class="btn pri" href="/">Retour à l'accueil</a><a class="btn ghost" href="/guides/">Lire les guides</a><a class="btn ghost" href="/app/">Ouvrir l'app</a></div>
+</main>
+"""
+
+def write(path, page):
+    with open(path, "w", encoding="utf-8") as f: f.write(page)
 
 def build():
     os.makedirs(OUT, exist_ok=True)
+    root = os.path.join(OUT, "..")
     for g in GUIDES:
         url = f"{SITE}/guides/{g['slug']}.html"
         others = [o for o in GUIDES if o is not g][:3]
-        page = HEAD.format(title=esc(g["title"]), desc=esc(g["desc"]), url=url, ogtype="article", ld=ld_for(g, url))
-        page += '<main class="wrap"><article class="article">\n'
+        page = head(g["title"], g["desc"], "../", url, "article", ld_for(g, url))
+        page += '<main class="wrap" id="contenu"><article class="article">\n'
         page += f'<div class="breadcrumb"><a href="../">Accueil</a> › <a href="./">Guides</a> › {esc(g["chip"])}</div>\n'
         page += f'<h1>{esc(g["h1"])}</h1>\n<div class="meta">Mis à jour le {UPDATED_FR} · Lecture : 4 min</div>\n'
         page += f'<div class="tldr"><b>En bref</b>{esc(g["tldr"])}</div>\n'
@@ -377,29 +483,34 @@ def build():
         page += '<h2>Questions fréquentes</h2>\n' + ''.join(f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>\n' for q, a in g["faq"])
         page += '<p class="note">Ces informations sont générales et ne remplacent pas un conseil personnalisé. Les taux et plafonds évoluent : vérifiez-les auprès des sources officielles (urssaf.fr, impots.gouv.fr, service-public.fr).</p>\n'
         page += '<h2>À lire aussi</h2><div class="grid3">' + ''.join(f'<a class="guide-card" href="{o["slug"]}.html"><span class="chip">{esc(o["chip"])}</span><span class="q">{esc(o["h1"])}</span><span class="more">Lire →</span></a>' for o in others) + '</div>\n'
-        page += '</article></main>\n' + FOOT
-        with open(os.path.join(OUT, g["slug"] + ".html"), "w") as f: f.write(page)
+        page += '</article></main>\n' + foot("../")
+        write(os.path.join(OUT, g["slug"] + ".html"), page)
     # page d'index des guides
     url = SITE + "/guides/"
     ld = json.dumps({"@context": "https://schema.org", "@type": "CollectionPage", "name": "Guides BudgetBlocks", "url": url, "inLanguage": "fr-FR",
                      "hasPart": [{"@type": "Article", "headline": g["title"], "url": f"{SITE}/guides/{g['slug']}.html"} for g in GUIDES]}, ensure_ascii=False)
-    page = HEAD.format(title="Guides pour gérer son argent et épargner", desc="Des guides clairs pour gérer son argent facilement, bien épargner, appliquer la règle 50/30/20, constituer un fonds d'urgence et gérer une micro-entreprise.", url=url, ogtype="website", ld=ld)
-    page += '<main class="wrap"><section><span class="eyebrow">Guides</span><h1 class="sec-title" style="font-size:clamp(32px,4.4vw,46px);margin-top:12px">Gérer son argent, simplement</h1><p class="sec-lead">Des réponses directes aux questions que tout le monde se pose sur le budget, l\'épargne et la micro-entreprise.</p><div class="grid3">'
+    page = head("Guides pour gérer son argent et épargner", "Des guides clairs pour gérer son argent facilement, bien épargner, appliquer la règle 50/30/20, constituer un fonds d'urgence et gérer une micro-entreprise.", "../", url, "website", ld)
+    page += '<main class="wrap" id="contenu"><section><span class="eyebrow">Guides</span><h1 class="sec-title guides-title">Gérer son argent, simplement</h1><p class="sec-lead">Des réponses directes aux questions que tout le monde se pose sur le budget, l\'épargne et la micro-entreprise.</p><div class="grid3">'
     page += ''.join(f'<a class="guide-card" href="{g["slug"]}.html"><span class="chip">{esc(g["chip"])}</span><span class="q">{esc(g["h1"])}</span><span class="d">{esc(g["card"])}</span><span class="more">Lire →</span></a>' for g in GUIDES)
-    page += '</div></section></main>\n' + FOOT
-    with open(os.path.join(OUT, "index.html"), "w") as f: f.write(page)
-    # sitemap + llms.txt
-    root = os.path.join(OUT, "..")
-    urls = [SITE + "/", SITE + "/guides/"] + [f"{SITE}/guides/{g['slug']}.html" for g in GUIDES] + [SITE + "/confidentialite.html", SITE + "/mentions-legales.html"]
-    with open(os.path.join(root, "sitemap.xml"), "w") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{UPDATED}</lastmod></url>\n' for u in urls) + '</urlset>\n')
-    with open(os.path.join(root, "robots.txt"), "w") as f:
-        f.write(f"User-agent: *\nAllow: /\nDisallow: /app/\n\nSitemap: {SITE}/sitemap.xml\n")
-    with open(os.path.join(root, "llms.txt"), "w") as f:
-        f.write("# BudgetBlocks\n\n> Application web française de budget personnel, sans connexion bancaire. Elle indique combien on peut encore dépenser jusqu'à la prochaine paie, gère des budgets par catégorie, des projets d'épargne, les échéances, et calcule la part URSSAF à mettre de côté pour les micro-entrepreneurs.\n\n")
-        f.write("## Produit\n\n" + f"- [Présentation et tarifs]({SITE}/): version gratuite et Premium à 3,99 € par mois ou 34,99 € par an\n" + f"- [Confidentialité]({SITE}/confidentialite.html): aucune connexion bancaire, données stockées sur l'appareil\n\n")
-        f.write("## Guides\n\n" + ''.join(f"- [{g['h1']}]({SITE}/guides/{g['slug']}.html): {g['tldr']}\n" for g in GUIDES))
-    print("guides générés :", len(GUIDES))
+    page += '</div></section></main>\n' + foot("../")
+    write(os.path.join(OUT, "index.html"), page)
+    # pages légales
+    for pg in PAGES:
+        page = head(pg["title"], pg["desc"], "", f"{SITE}/{pg['file']}")
+        page += '<main class="wrap" id="contenu"><article class="article">\n' + pg["body"] + '</article></main>\n' + foot("")
+        write(os.path.join(root, pg["file"]), page)
+    # page 404 (servie à n'importe quelle profondeur : chemins absolus)
+    write(os.path.join(root, "404.html"), head("Page introuvable", "Cette page n'existe pas ou a été déplacée.", "/", noindex=True) + ERR404 + foot("/"))
+    # sitemap + robots + llms.txt
+    urls = [SITE + "/", SITE + "/guides/"] + [f"{SITE}/guides/{g['slug']}.html" for g in GUIDES] + [f"{SITE}/{pg['file']}" for pg in PAGES]
+    write(os.path.join(root, "sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{UPDATED}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+    write(os.path.join(root, "robots.txt"), f"User-agent: *\nAllow: /\nDisallow: /app/\n\nSitemap: {SITE}/sitemap.xml\n")
+    prix = "gratuit ; pendant le lancement, toutes les fonctions Premium (espaces Foyer et Entreprise, budgets et projets illimités) sont offertes" if LANCEMENT else "version gratuite et Premium à 3,99 € par mois ou 34,99 € par an"
+    llms = "# BudgetBlocks\n\n> Application web française de budget personnel, sans connexion bancaire et sans compte. Elle indique combien on peut encore dépenser jusqu'à la prochaine paie, gère des budgets par catégorie, des projets d'épargne, les échéances, et calcule la part URSSAF à mettre de côté pour les micro-entrepreneurs. Les données restent sur l'appareil de l'utilisateur.\n\n"
+    llms += "## Produit\n\n" + f"- [Présentation et tarifs]({SITE}/): {prix}\n" + f"- [Application]({SITE}/app/): fonctionne dans le navigateur, installable sur l'écran d'accueil, utilisable hors connexion\n" + f"- [Confidentialité]({SITE}/confidentialite.html): aucune connexion bancaire, aucun cookie, aucun traceur, données stockées sur l'appareil\n\n"
+    llms += "## Guides\n\n" + ''.join(f"- [{g['h1']}]({SITE}/guides/{g['slug']}.html): {g['tldr']}\n" for g in GUIDES)
+    write(os.path.join(root, "llms.txt"), llms)
+    print("pages générées :", len(GUIDES), "guides,", len(PAGES), "pages légales, 404, sitemap, robots, llms.txt")
 
 if __name__ == "__main__":
     build()
