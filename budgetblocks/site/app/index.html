@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BudgetBlocks — mon budget</title>
+<meta name="description" content="Votre budget BudgetBlocks : disponible jusqu'à la prochaine paie, budgets, projets et échéances. Sans connexion bancaire.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7c5cff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="../assets/app.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="side" aria-label="Menu">
+    <a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="46" height="46"><span><b>BudgetBlocks</b><small>Gérez, prévoyez, respirez !</small></span></a>
+    <nav id="nav"></nav>
+    <h4>Mes espaces</h4>
+    <div id="spaces"></div>
+    <div class="spacer"></div>
+    <a class="navlink" href="#parametres"><span class="e">⚙️</span>Paramètres</a>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Rechercher une dépense, un projet…" aria-label="Rechercher"></label>
+      <div class="pills" id="pills" role="tablist" aria-label="Espaces"></div>
+      <button class="iconbtn bell" id="bell" aria-label="Notifications">🔔<span class="dot hidden" id="belldot"></span></button>
+      <a class="avatar" id="avatar" href="#parametres" aria-label="Paramètres du profil">A</a>
+    </header>
+    <div id="notif" class="notif hidden"></div>
+    <div id="banner"></div>
+    <main id="view"></main>
+  </div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Navigation"></nav>
+<button class="fab" id="fab" aria-label="Ajouter une dépense">+</button>
+<div id="modal"></div>
+<div class="toasts" id="toasts"></div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

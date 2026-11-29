@@ -1,0 +1,17 @@
+# BudgetBlocks
+
+> Application web française de budget personnel, sans connexion bancaire. Elle indique combien on peut encore dépenser jusqu'à la prochaine paie, gère des budgets par catégorie, des projets d'épargne, les échéances, et calcule la part URSSAF à mettre de côté pour les micro-entrepreneurs.
+
+## Produit
+
+- [Présentation et tarifs](https://www.budgetblocks.fr/): version gratuite et Premium à 3,99 € par mois ou 34,99 € par an
+- [Confidentialité](https://www.budgetblocks.fr/confidentialite.html): aucune connexion bancaire, données stockées sur l'appareil
+
+## Guides
+
+- [Comment gérer facilement son argent ?](https://www.budgetblocks.fr/guides/comment-gerer-son-argent-facilement.html): Pour gérer facilement son argent : notez ce qui rentre, listez vos charges fixes, calculez votre reste à vivre, découpez-le en quelques budgets (courses, transports, loisirs…), mettez de côté le jour de la paie, puis suivez vos dépenses 2 minutes par jour.
+- [Comment bien épargner chaque mois ?](https://www.budgetblocks.fr/guides/comment-bien-epargner.html): Pour bien épargner, épargnez au début du mois et non à la fin : programmez un virement automatique le jour de la paie. Commencez petit (même 20 € à 50 €), constituez d'abord un fonds d'urgence de 3 à 6 mois de dépenses essentielles, sur un livret disponible à tout moment comme le Livret A ou le LDDS.
+- [La règle 50/30/20 : comment l'appliquer ?](https://www.budgetblocks.fr/guides/methode-50-30-20.html): La règle 50/30/20 consiste à répartir ses revenus nets en trois parts : 50 % pour les besoins (logement, factures, courses), 30 % pour les envies (loisirs, sorties, shopping) et 20 % pour l'épargne ou le remboursement de dettes. Avec 2 000 € nets : 1 000 € de besoins, 600 € d'envies et 400 € d'épargne.
+- [Micro-entreprise : combien mettre de côté pour l'URSSAF ?](https://www.budgetblocks.fr/guides/micro-entreprise-combien-mettre-de-cote-urssaf.html): En micro-entreprise, mettez de côté un pourcentage de chaque encaissement, dès qu'il arrive : environ 12,3 % pour la vente de marchandises, 21,2 % pour les prestations de services commerciales ou artisanales, et 26,1 % pour les professions libérales non réglementées (taux indicatifs 2026). Ajoutez l'impôt si vous avez choisi le versement libératoire.
+- [Fonds d'urgence : combien garder de côté ?](https://www.budgetblocks.fr/guides/fonds-d-urgence-combien.html): Un fonds d'urgence représente en général 3 à 6 mois de dépenses essentielles (logement, factures, courses, transport), et plutôt 6 à 12 mois pour les indépendants ou les revenus irréguliers. Il se place sur un livret disponible à tout moment, comme le Livret A.
+- [Salarié et micro-entrepreneur : comment séparer perso et pro ?](https://www.budgetblocks.fr/guides/salarie-et-micro-entrepreneur-separer-budget.html): Quand on est salarié et micro-entrepreneur, il faut séparer les deux budgets : un compte dédié à l'activité, la part URSSAF mise de côté à chaque encaissement, les frais pro payés depuis ce compte, et un virement fixe vers le compte perso pour se « payer ».
