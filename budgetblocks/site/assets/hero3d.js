@@ -11,7 +11,7 @@ function webglOk() {
 
 if (stage && canvas && webglOk()) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const S = createScene(canvas, { mode: 'scene', shiftX: 0 });
+  const S = createScene(canvas, { mode: 'scene', shadowColor: '#0b0530', shadowOpacity: 0.4 });
   const fit = () => { const r = stage.getBoundingClientRect(); if (r.width > 0) S.resize(Math.round(r.width), Math.round(r.height)); };
   fit();
   new ResizeObserver(fit).observe(stage);

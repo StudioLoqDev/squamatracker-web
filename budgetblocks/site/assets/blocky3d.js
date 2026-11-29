@@ -217,7 +217,7 @@ export function createScene(canvas, opts = {}) {
   const rim = new THREE.DirectionalLight(0xb9a5ff, 1.3); rim.position.set(-6, 4, -5); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffe0f0, 0.5); fill.position.set(-4, 2, 6); scene.add(fill);
   // sol qui ne montre que les ombres
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.13, color: 0x4b2fd0 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: opts.shadowOpacity || 0.13, color: new THREE.Color(opts.shadowColor || '#4b2fd0') }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   const world = new THREE.Group(); scene.add(world);
@@ -225,7 +225,16 @@ export function createScene(canvas, opts = {}) {
   const coins = [], sparks = [];
   let focus = new THREE.Vector3(0, 0.75, 0), dist = 6;
 
-  if (opts.mode === 'solo') {
+  if (opts.mode === 'logo') {
+    // le logo : trois blocs empilés, même matière que Blocky
+    const geo = new RoundedBoxGeometry(1, 1, 1, 7, 0.22);
+    for (const [c, p] of [[PALETTE.violet, [-0.56, 0.5, 0.28]], [PALETTE.yellow, [0.56, 0.5, 0.28]], [PALETTE.blue, [0, 1.5, -0.12]]]) {
+      const m = mesh(geo, phys(c, { roughness: 0.36 }), 'BlocLogo');
+      m.position.set(...p); world.add(m);
+    }
+    focus.set(0, 1.0, 0); dist = 7.4;
+    ground.visible = false;
+  } else if (opts.mode === 'solo') {
     world.add(blocky.root);
     focus.set(0, 0.62, 0); dist = 5.2;
   } else {

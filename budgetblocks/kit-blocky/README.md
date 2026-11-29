@@ -9,6 +9,7 @@ Tout ce qu'il faut pour animer Blocky en motion design.
 | `blocky.glb` | Modèle 3D complet, à ouvrir dans Blender, Cinema 4D, Spline, Unity ou After Effects avec un plug-in 3D |
 | `poses/blocky-*.png` | 7 poses en 1024 px, fond transparent |
 | `blocky-scene.png` | Blocky sur sa pile de blocs, avec les pièces d'or |
+| `logo-3d.png` | Le logo en 3D (trois blocs), fond transparent |
 | `blocky-salut-transparent.webm` | Animation « salut » de 3 s, fond transparent (VP9 avec couche alpha) |
 | `blocky-salut.mp4` | La même animation sur fond lavande, pour l'aperçu |
 

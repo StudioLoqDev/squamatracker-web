@@ -323,23 +323,24 @@ HEAD = """<!DOCTYPE html>
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
 <meta property="og:locale" content="fr_FR">
-<meta name="theme-color" content="#7c5cff">
-<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#24176a">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
 <header class="nav"><div class="wrap">
-  <a class="logo" href="../"><img src="../assets/logo.svg" alt="" width="38" height="38">BudgetBlocks</a>
-  <nav class="links" aria-label="Navigation principale"><a href="../#fonctionnalites">Fonctionnalités</a><a href="../#tarifs">Tarifs</a><a href="./">Guides</a><a class="btn pri" href="../app/">Ouvrir l'app</a></nav>
+  <a class="logo" href="../"><img src="../assets/logo-3d.webp" alt="" width="42" height="42">BudgetBlocks</a>
+  <nav class="links" aria-label="Navigation principale"><a href="../#comment">Comment ça marche</a><a href="../#tarifs">Tarifs</a><a href="./">Guides</a><a class="btn pri" href="../app/">Ouvrir l'app</a></nav>
 </div></header>
 """
 FOOT = """<footer><div class="wrap">
-  <div><b>BudgetBlocks</b> — gérez, prévoyez, respirez.</div>
-  <div><a href="./">Guides</a><a href="../confidentialite.html">Confidentialité</a><a href="../mentions-legales.html">Mentions légales</a></div>
+  <div class="wordmark">BudgetBlocks</div>
+  <div class="row"><span>Gérez, prévoyez, respirez.</span><span><a href="../app/">L'app</a><a href="./">Guides</a><a href="../confidentialite.html">Confidentialité</a><a href="../mentions-legales.html">Mentions légales</a></span></div>
 </div></footer>
 </body>
 </html>
@@ -383,7 +384,7 @@ def build():
     ld = json.dumps({"@context": "https://schema.org", "@type": "CollectionPage", "name": "Guides BudgetBlocks", "url": url, "inLanguage": "fr-FR",
                      "hasPart": [{"@type": "Article", "headline": g["title"], "url": f"{SITE}/guides/{g['slug']}.html"} for g in GUIDES]}, ensure_ascii=False)
     page = HEAD.format(title="Guides pour gérer son argent et épargner", desc="Des guides clairs pour gérer son argent facilement, bien épargner, appliquer la règle 50/30/20, constituer un fonds d'urgence et gérer une micro-entreprise.", url=url, ogtype="website", ld=ld)
-    page += '<main class="wrap"><section><span class="eyebrow">📚 Guides</span><h1 class="sec-title" style="font-size:clamp(32px,4.4vw,46px);margin-top:12px">Gérer son argent, simplement</h1><p class="sec-lead">Des réponses directes aux questions que tout le monde se pose sur le budget, l\'épargne et la micro-entreprise.</p><div class="grid3">'
+    page += '<main class="wrap"><section><span class="eyebrow">Guides</span><h1 class="sec-title" style="font-size:clamp(32px,4.4vw,46px);margin-top:12px">Gérer son argent, simplement</h1><p class="sec-lead">Des réponses directes aux questions que tout le monde se pose sur le budget, l\'épargne et la micro-entreprise.</p><div class="grid3">'
     page += ''.join(f'<a class="guide-card" href="{g["slug"]}.html"><span class="chip">{esc(g["chip"])}</span><span class="q">{esc(g["h1"])}</span><span class="d">{esc(g["card"])}</span><span class="more">Lire →</span></a>' for g in GUIDES)
     page += '</div></section></main>\n' + FOOT
     with open(os.path.join(OUT, "index.html"), "w") as f: f.write(page)
