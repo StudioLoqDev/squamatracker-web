@@ -265,7 +265,7 @@ button { cursor: pointer; border: 0; background: none; }
 .field textarea:focus { border-color: var(--violet); }
 .toast { display: flex; align-items: center; gap: 14px; }
 .toast.long { animation: tin .25s, tout .4s 5.2s forwards; }
-.toast button { pointer-events: auto; background: var(--yellow); color: var(--ink); border-radius: 10px; padding: 5px 10px; font-weight: 900; font-size: 13.5px; }
+.toast button { pointer-events: auto; background: #ffc21c; color: var(--ink); border-radius: 10px; padding: 5px 10px; font-weight: 900; font-size: 13.5px; }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 100; background: var(--yellow, #ffc21c); color: var(--ink); font-weight: 800; padding: 10px 16px; border-radius: 12px; text-decoration: none; }
 .skip:focus { top: 12px; }
 #view:focus { outline: 0; }

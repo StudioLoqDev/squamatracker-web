@@ -31,6 +31,8 @@
   var defCeil = function (rate) { return rate === 12.3 ? 203100 : 83600; };
   var defPro = function () { return { rate: 21.2, freq: 'trimestrielle', ceiling: defCeil(21.2) }; };
   var prem = function () { return LANCEMENT || S.premium === true; };
+  // un espace déjà utilisé reste toujours accessible : aucune donnée n'est bloquée à la fin du lancement
+  var spaceOpen = function (k) { var X = S.spaces[k]; return k === 'perso' || prem() || !!(X && (X.tx.length || X.rec.length || X.projects.length)); };
 
   // ---------- dates ----------
   var pad = function (n) { return String(n).padStart(2, '0'); };
@@ -261,10 +263,10 @@
     // navigation latérale
     $('#nav').innerHTML = NAV.map(function (n) { return '<a class="navlink' + (route === n[0] ? ' on' : '') + '" href="#' + n[0] + '"><span class="e">' + n[1] + '</span>' + n[2] + '</a>'; }).join('');
     $('#spaces').innerHTML = Object.keys(SPACES).map(function (k) {
-      var lock = k !== 'perso' && !prem() ? '<span class="lock">🔒</span>' : '';
+      var lock = spaceOpen(k) ? '' : '<span class="lock">🔒</span>';
       return '<button class="spacebtn' + (S.current === k ? ' on' : '') + '" data-space="' + k + '"><span class="e">' + SPACES[k].icon + '</span>' + SPACES[k].name + lock + '</button>';
     }).join('');
-    $('#pills').innerHTML = Object.keys(SPACES).map(function (k) { return '<button class="' + (S.current === k ? 'on' : '') + '" data-space="' + k + '">' + SPACES[k].icon + ' ' + SPACES[k].name + (k !== 'perso' && !prem() ? ' 🔒' : '') + '</button>'; }).join('');
+    $('#pills').innerHTML = Object.keys(SPACES).map(function (k) { return '<button class="' + (S.current === k ? 'on' : '') + '" data-space="' + k + '">' + SPACES[k].icon + ' ' + SPACES[k].name + (spaceOpen(k) ? '' : ' 🔒') + '</button>'; }).join('');
     $('#tabbar').innerHTML = [['tableau-de-bord', '🏠', 'Accueil'], ['operations', '💳', 'Finances'], ['budgets', '🧱', 'Budgets'], ['projets', '🎯', 'Projets'], ['analyses', '📊', 'Analyses']]
       .map(function (n) { return '<button class="' + (route === n[0] ? 'on' : '') + '" data-go="' + n[0] + '"><span class="e">' + n[1] + '</span>' + n[2] + '</button>'; }).join('');
     $('#avatar').textContent = (S.name || '?').charAt(0).toUpperCase();
@@ -738,7 +740,7 @@
     var d = t.dataset;
     if (d.editTx) return addTx(null, d.editTx);
     if (d.space) {
-      if (d.space !== 'perso' && !prem()) return needPremium(d.space === 'pro' ? 'L\'espace Entreprise calcule vos cotisations URSSAF, rappelle vos déclarations et surveille votre plafond de chiffre d\'affaires.' : 'L\'espace Foyer sert à gérer le budget commun de la maison, séparément de votre budget personnel.');
+      if (!spaceOpen(d.space)) return needPremium(d.space === 'pro' ? 'L\'espace Entreprise calcule vos cotisations URSSAF, rappelle vos déclarations et surveille votre plafond de chiffre d\'affaires.' : 'L\'espace Foyer sert à gérer le budget commun de la maison, séparément de votre budget personnel.');
       S.current = d.space; render(); return;
     }
     if (d.go) { location.hash = d.go; return; }
@@ -801,6 +803,7 @@
       '<div class="field"><label for="wName">Votre prénom</label><input id="wName" maxlength="30"></div>' +
       '<div class="row2"><div class="field"><label for="wSal">Salaire net (€)</label><input id="wSal" inputmode="decimal" placeholder="1 800"></div><div class="field"><label for="wDay">Versé le</label><input id="wDay" type="number" min="1" max="31" value="1"></div></div>' +
       '<div class="row2"><div class="field"><label for="wRent">Loyer ou crédit (€)</label><input id="wRent" inputmode="decimal" placeholder="650"></div><div class="field"><label for="wRDay">Prélevé le</label><input id="wRDay" type="number" min="1" max="31" value="5"></div></div>' +
+      '<div class="field"><label for="wBal">Il vous reste combien sur votre compte aujourd\'hui ? (facultatif)</label><input id="wBal" inputmode="decimal" placeholder="Par exemple 640"></div>' +
       '<div class="btns"><button class="btn pri" id="wOk">C\'est parti 🚀</button></div>', function () {
         $('#wOk').onclick = function () {
           var P = S.spaces.perso, st = ym(today());
@@ -808,6 +811,14 @@
           var sal = num($('#wSal').value), rent = num($('#wRent').value);
           if (sal > 0) P.rec.push({ id: uid(), label: 'Salaire', amount: sal, day: Math.min(31, Math.max(1, +$('#wDay').value || 1)), cat: 'revenu', kind: 'in', start: st });
           if (rent > 0) P.rec.push({ id: uid(), label: 'Loyer', amount: rent, day: Math.min(31, Math.max(1, +$('#wRDay').value || 5)), cat: 'logement', kind: 'out', start: st });
+          // on démarre rarement le 1er du mois : on cale le mois en cours sur le solde réel du compte
+          if ($('#wBal').value.trim() !== '') {
+            materialize();
+            var t = today(), net = monthTx(P, t.getFullYear(), t.getMonth()).reduce(function (a, x) { return a + x.amount; }, 0);
+            var diff = Math.round((net - num($('#wBal').value)) * 100) / 100;
+            if (diff > 0) P.tx.push({ id: uid(), date: ymd(t), amount: -diff, label: 'Déjà dépensé ce mois-ci', cat: 'autre' });
+            else if (diff < 0) P.tx.push({ id: uid(), date: ymd(t), amount: -diff, label: 'Solde de départ', cat: 'revenu' });
+          }
           close(); render(); askPersist(); toast('✅ Votre budget est prêt');
         };
       });
@@ -865,7 +876,7 @@
   // ---------- démarrage ----------
   S = load() || seed();
   if (!S.created && !S.example) S.created = Date.now();
-  if (S.current !== 'perso' && !prem()) S.current = 'perso';
+  if (!spaceOpen(S.current)) S.current = 'perso';
   if (!shortcut()) render();
   askPersist();
   // fonctionnement hors connexion (uniquement sur un vrai site en https)
